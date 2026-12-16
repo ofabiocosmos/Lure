@@ -21,9 +21,9 @@ export function Subscriptions() {
         <IconButton icon={Plus} label="Adicionar inscrição" variant="action" onClick={() => go("/adicionar", "up")} />
       </div>
 
-      <div role="group" aria-label="Filtrar por categoria" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Filtrar por categoria" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         {(["Todas", ...CATEGORIES] as const).map((c) => (
-          <Chip key={c} selected={filter === c} onClick={() => setFilter(c)}>
+          <Chip key={c} selected={filter === c} onClick={() => setFilter(c)} className="shrink-0">
             {c}
           </Chip>
         ))}

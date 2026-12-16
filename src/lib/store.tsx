@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { INITIAL_SUBSCRIPTIONS, type Subscription } from "./data";
+import { INITIAL_SUBSCRIPTIONS, noticesFor, type Subscription } from "./data";
 
 /* ---------- estado do app (em memória; o protótipo não salva nada) ---------- */
 
@@ -9,6 +9,10 @@ type State = {
   subs: Subscription[];
   budget: number;
   reminders: boolean;
+  /** Tipos de aviso que a pessoa quer receber (Ajustes → Avisos). */
+  alerts: { price: boolean; plan: boolean; news: boolean };
+  /** Avisos já vistos na tela Avisos. */
+  seen: string[];
   theme: "light" | "dark";
 };
 
@@ -17,6 +21,8 @@ type Action =
   | { type: "update"; sub: Subscription }
   | { type: "remove"; id: string }
   | { type: "reminders"; on: boolean }
+  | { type: "alert"; key: keyof State["alerts"]; on: boolean }
+  | { type: "seen"; ids: string[] }
   | { type: "budget"; value: number }
   | { type: "theme"; theme: State["theme"] };
 
@@ -30,6 +36,10 @@ function reducer(s: State, a: Action): State {
       return { ...s, subs: s.subs.filter((x) => x.id !== a.id) };
     case "reminders":
       return { ...s, reminders: a.on };
+    case "alert":
+      return { ...s, alerts: { ...s.alerts, [a.key]: a.on } };
+    case "seen":
+      return { ...s, seen: Array.from(new Set([...s.seen, ...a.ids])) };
     case "budget":
       return { ...s, budget: a.value };
     case "theme":
@@ -44,6 +54,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     subs: INITIAL_SUBSCRIPTIONS,
     budget: 500,
     reminders: true,
+    alerts: { price: true, plan: true, news: true },
+    seen: [],
     theme: "light",
   });
   return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
@@ -113,4 +125,15 @@ export function useRouter() {
   const ctx = useContext(RouterCtx);
   if (!ctx) throw new Error("useRouter fora do RouterProvider");
   return ctx;
+}
+
+/* ---------- avisos ---------- */
+
+export function useNotices() {
+  const { state } = useStore();
+  const list = noticesFor(state.subs, { price: state.alerts.price, plan: state.alerts.plan, reminders: state.reminders }).map((n) => ({
+    ...n,
+    read: n.read || state.seen.includes(n.id),
+  }));
+  return { list, unread: list.filter((n) => !n.read).length };
 }

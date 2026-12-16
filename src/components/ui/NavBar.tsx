@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, LayoutGrid, List, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, LayoutGrid, List, Newspaper, SlidersHorizontal } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "@/lib/store";
 
@@ -8,6 +8,7 @@ const ITEMS = [
   { path: "/painel", label: "Painel", icon: LayoutGrid },
   { path: "/inscricoes", label: "Inscrições", icon: List },
   { path: "/calendario", label: "Calendário", icon: CalendarDays },
+  { path: "/novidades", label: "Novidades", icon: Newspaper },
   { path: "/ajustes", label: "Ajustes", icon: SlidersHorizontal },
 ];
 

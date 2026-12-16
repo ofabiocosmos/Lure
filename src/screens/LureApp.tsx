@@ -4,6 +4,9 @@ import { AnimatePresence, MotionConfig, motion, type Variants } from "motion/rea
 import { NavBar } from "@/components/ui/NavBar";
 import { RouterProvider, StoreProvider, useRouter, useStore, type Direction } from "@/lib/store";
 import { Calendar } from "./Calendar";
+import { Catalog } from "./Catalog";
+import { News } from "./News";
+import { Notices } from "./Notices";
 import { Dashboard } from "./Dashboard";
 import { Detail } from "./Detail";
 import { Settings } from "./Settings";
@@ -11,15 +14,19 @@ import { SubscriptionForm } from "./SubscriptionForm";
 import { Subscriptions } from "./Subscriptions";
 import { Welcome } from "./Welcome";
 
-const TABS = ["/painel", "/inscricoes", "/calendario", "/ajustes"];
+const TABS = ["/painel", "/inscricoes", "/calendario", "/novidades", "/ajustes"];
 
 function resolve(path: string) {
   let m;
   if (path === "/painel") return <Dashboard />;
   if (path === "/inscricoes") return <Subscriptions />;
   if (path === "/calendario") return <Calendar />;
+  if (path === "/novidades") return <News />;
   if (path === "/ajustes") return <Settings />;
-  if (path === "/adicionar") return <SubscriptionForm />;
+  if (path === "/avisos") return <Notices />;
+  if (path === "/adicionar") return <Catalog />;
+  if ((m = path.match(/^\/adicionar\/outro(?:\/(.+))?$/))) return <SubscriptionForm serviceId="outro" presetName={m[1] ? decodeURIComponent(m[1]) : undefined} />;
+  if ((m = path.match(/^\/adicionar\/([^/]+)$/))) return <SubscriptionForm serviceId={m[1]} />;
   if ((m = path.match(/^\/inscricao\/([^/]+)\/editar$/))) return <SubscriptionForm id={m[1]} />;
   if ((m = path.match(/^\/inscricao\/([^/]+)$/))) return <Detail id={m[1]} />;
   return <Welcome />;
@@ -53,6 +60,7 @@ function Shell() {
           <NavBar active={tab} />
         </div>
       )}
+      <div id="lure-overlay" className="pointer-events-none absolute inset-0 z-40" />
     </div>
   );
 }

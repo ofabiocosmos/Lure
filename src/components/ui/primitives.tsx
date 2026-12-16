@@ -60,14 +60,14 @@ export function IconButton({
   );
 }
 
-export function Chip({ selected, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean }) {
+export function Chip({ selected, className = "", ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { selected: boolean }) {
   return (
     <button
       type="button"
       aria-pressed={selected}
       className={`t-strong h-11 cursor-pointer rounded-full px-4 ${press} ${
         selected ? "bg-action text-on-action" : "border border-divider bg-card text-text"
-      }`}
+      } ${className}`}
       {...rest}
     />
   );
@@ -147,8 +147,9 @@ export function TextField({
   label,
   hint,
   error,
+  prefix,
   ...rest
-}: React.InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; error?: string }) {
+}: Omit<React.InputHTMLAttributes<HTMLInputElement>, "prefix"> & { label: string; hint?: string; error?: string; prefix?: string }) {
   const id = useId();
   const desc = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
   return (
@@ -157,6 +158,11 @@ export function TextField({
         {label}
       </label>
       <div className={fieldBox} style={error ? { borderColor: "var(--danger)" } : undefined}>
+        {prefix && (
+          <span aria-hidden="true" className="t-body shrink-0 text-[16px] text-text-2">
+            {prefix}
+          </span>
+        )}
         <input
           id={id}
           aria-describedby={desc}
@@ -166,7 +172,7 @@ export function TextField({
         />
       </div>
       {error ? (
-        <p id={`${id}-err`} role="alert" className="t-caption text-danger">
+        <p id={`${id}-err`} role="alert" className="t-caption -mt-1 text-danger">
           {error}
         </p>
       ) : hint ? (
@@ -180,9 +186,10 @@ export function TextField({
 
 export function SelectField({
   label,
+  hint,
   children,
   ...rest
-}: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
+}: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
@@ -192,6 +199,7 @@ export function SelectField({
       <div className={`${fieldBox} relative`}>
         <select
           id={id}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           className="t-body h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent pr-8 text-[16px] text-text outline-none"
           {...rest}
         >
@@ -199,6 +207,11 @@ export function SelectField({
         </select>
         <ChevronDown size={24} strokeWidth={1.75} aria-hidden="true" className="pointer-events-none absolute right-4 text-text-2" />
       </div>
+      {hint && (
+        <p id={`${id}-hint`} className="t-caption -mt-1 text-text-2">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

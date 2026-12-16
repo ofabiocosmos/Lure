@@ -1,16 +1,21 @@
 "use client";
 
-import { List, Plus } from "lucide-react";
+import { Bell, List, Pencil, Plus } from "lucide-react";
+import { AnimatePresence } from "motion/react";
+import { useState } from "react";
+import { BudgetSheet } from "@/components/ui/BudgetSheet";
 import { BudgetBar, StatCard, SubscriptionRow } from "@/components/ui/blocks";
 import { Logo } from "@/components/ui/Logo";
 import { Button, Card, Divider, IconButton } from "@/components/ui/primitives";
 import { daysUntil, getService, money, MONTHS, monthlyTotal, parseDate, planName, relative, shortDate, TODAY, upcoming } from "@/lib/data";
-import { useRouter, useStore } from "@/lib/store";
+import { useNotices, useRouter, useStore } from "@/lib/store";
 import { Screen } from "./shared";
 
 export function Dashboard() {
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const { go } = useRouter();
+  const { unread } = useNotices();
+  const [sheet, setSheet] = useState(false);
   const subs = upcoming(state.subs);
   const total = monthlyTotal(state.subs);
   const month = `${MONTHS[TODAY.getMonth()][0].toUpperCase()}${MONTHS[TODAY.getMonth()].slice(1)} ${TODAY.getFullYear()}`;
@@ -22,12 +27,30 @@ export function Dashboard() {
   const weekSum = week.reduce((t, s) => t + s.price, 0);
 
   return (
+    <>
     <Screen label="Painel" withNav>
       <div className="flex items-center justify-between">
         <h1 tabIndex={-1} className="t-strong flex h-12 items-center rounded-full border border-border-card bg-card px-5 text-text shadow-card outline-none">
           {month}
         </h1>
-        <IconButton icon={Plus} label="Adicionar inscrição" variant="action" onClick={() => go("/adicionar", "up")} />
+        <div className="flex items-center gap-2">
+          <span className="relative">
+            <IconButton
+              icon={Bell}
+              label={unread ? `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}` : "Avisos"}
+              onClick={() => go("/avisos")}
+            />
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                className="t-nav pointer-events-none absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-on-action ring-2 ring-[var(--app)]"
+              >
+                {unread}
+              </span>
+            )}
+          </span>
+          <IconButton icon={Plus} label="Adicionar inscrição" variant="action" onClick={() => go("/adicionar", "up")} />
+        </div>
       </div>
 
       <Card className="flex flex-col gap-1 p-5" aria-label="Total mensal">
@@ -47,6 +70,14 @@ export function Dashboard() {
               <Divider />
             </div>
             <BudgetBar used={total} budget={state.budget} />
+            <button
+              type="button"
+              onClick={() => setSheet(true)}
+              className="t-strong mt-3 inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-full bg-subtle px-4 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100"
+            >
+              <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+              Ajustar orçamento
+            </button>
           </>
         )}
       </Card>
@@ -95,5 +126,19 @@ export function Dashboard() {
         </>
       )}
     </Screen>
+    <AnimatePresence>
+      {sheet && (
+        <BudgetSheet
+          budget={state.budget}
+          used={total}
+          onClose={() => setSheet(false)}
+          onSave={(value) => {
+            dispatch({ type: "budget", value });
+            setSheet(false);
+          }}
+        />
+      )}
+    </AnimatePresence>
+    </>
   );
 }

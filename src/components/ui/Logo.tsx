@@ -1,13 +1,21 @@
 import { LOGOS } from "@/lib/logos";
 
-/** Tile branco com o glyph do serviço. Decorativo: o nome sempre aparece ao lado. */
-export function Logo({ logo, name, size = 40 }: { logo: string | null; name: string; size?: 32 | 40 | 64 }) {
+export type LogoSize = 32 | 40 | 56 | 64;
+
+/** Tile com o glyph do serviço. Decorativo: o nome sempre aparece ao lado. Sem glyph → iniciais. */
+export function Logo({ logo, name, size = 40 }: { logo: string | null; name: string; size?: LogoSize }) {
   const glyph = logo ? LOGOS[logo] : undefined;
-  const g = size === 64 ? (logo === "smartfit" ? 38 : 36) : size === 40 ? (logo === "smartfit" ? 24 : 22) : logo === "smartfit" ? 19 : 18;
-  const radius = size === 64 ? "rounded-md" : "rounded-sm";
+  const [, , vw, vh] = (glyph?.viewBox ?? "0 0 24 24").split(" ").map(Number);
+  // O Smart Fit já é um quadrado amarelo: ocupa mais o tile.
+  const fit = glyph?.fit ?? (logo === "smartfit" ? 0.6 : 0.56);
+  const w = Math.round(size * fit);
+  const h = Math.round((w * vh) / vw);
+  const radius = size >= 56 ? "rounded-md" : "rounded-sm";
   const initials = name
+    .replace(/\+/g, " +")
     .split(/\s+/)
-    .map((w) => w[0])
+    .filter(Boolean)
+    .map((p) => (p === "+" ? "+" : p[0]))
     .join("")
     .slice(0, 2)
     .toUpperCase();
@@ -15,17 +23,19 @@ export function Logo({ logo, name, size = 40 }: { logo: string | null; name: str
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center border border-divider bg-logo ${radius}`}
-      style={{ width: size, height: size }}
+      className={`inline-flex shrink-0 items-center justify-center border border-divider ${radius} ${glyph?.bg ? "" : "bg-logo"}`}
+      style={{ width: size, height: size, background: glyph?.bg }}
     >
       {glyph ? (
-        <svg width={g} height={g} viewBox={glyph.viewBox}>
+        <svg width={w} height={h} viewBox={glyph.viewBox}>
           {glyph.paths.map((p, i) => (
-            <path key={i} d={p.d} fill={p.fill} />
+            <path key={i} d={p.d} fill={p.fill} opacity={p.opacity} />
           ))}
         </svg>
       ) : (
-        <span className={`font-semibold text-[#111111] ${size === 64 ? "text-[22px]" : "text-[14px]"}`}>{initials}</span>
+        <span className={`font-semibold text-[#111111] ${size >= 56 ? "text-[22px]" : size === 40 ? "text-[14px]" : "text-[12px]"}`}>
+          {initials}
+        </span>
       )}
     </span>
   );
