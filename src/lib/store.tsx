@@ -1,0 +1,116 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { INITIAL_SUBSCRIPTIONS, type Subscription } from "./data";
+
+/* ---------- estado do app (em memória; o protótipo não salva nada) ---------- */
+
+type State = {
+  subs: Subscription[];
+  budget: number;
+  reminders: boolean;
+  theme: "light" | "dark";
+};
+
+type Action =
+  | { type: "add"; sub: Subscription }
+  | { type: "update"; sub: Subscription }
+  | { type: "remove"; id: string }
+  | { type: "reminders"; on: boolean }
+  | { type: "budget"; value: number }
+  | { type: "theme"; theme: State["theme"] };
+
+function reducer(s: State, a: Action): State {
+  switch (a.type) {
+    case "add":
+      return { ...s, subs: [...s.subs, a.sub] };
+    case "update":
+      return { ...s, subs: s.subs.map((x) => (x.id === a.sub.id ? a.sub : x)) };
+    case "remove":
+      return { ...s, subs: s.subs.filter((x) => x.id !== a.id) };
+    case "reminders":
+      return { ...s, reminders: a.on };
+    case "budget":
+      return { ...s, budget: a.value };
+    case "theme":
+      return { ...s, theme: a.theme };
+  }
+}
+
+const StoreCtx = createContext<{ state: State; dispatch: React.Dispatch<Action> } | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, {
+    subs: INITIAL_SUBSCRIPTIONS,
+    budget: 500,
+    reminders: true,
+    theme: "light",
+  });
+  return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreCtx);
+  if (!ctx) throw new Error("useStore fora do StoreProvider");
+  return ctx;
+}
+
+/* ---------- navegação por hash (#/painel, #/inscricao/netflix ...) ---------- */
+
+export type Direction = "forward" | "back" | "up" | "tab" | "none";
+
+type RouterValue = {
+  path: string;
+  dir: Direction;
+  go: (path: string, dir?: Direction) => void;
+  back: (fallback: string) => void;
+};
+
+const RouterCtx = createContext<RouterValue | null>(null);
+
+const readHash = () => (typeof window === "undefined" ? "/" : window.location.hash.replace(/^#/, "") || "/");
+
+export function RouterProvider({ children }: { children: React.ReactNode }) {
+  const [route, setRoute] = useState<{ path: string; dir: Direction }>({ path: "/", dir: "none" });
+  const pendingDir = useRef<Direction | null>(null);
+  const depth = useRef(0);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza com o hash da URL ao montar
+    setRoute({ path: readHash(), dir: "none" });
+    const onHash = () => {
+      const dir = pendingDir.current ?? "back";
+      pendingDir.current = null;
+      setRoute({ path: readHash(), dir });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const go = useCallback((path: string, dir: Direction = "forward") => {
+    if (path === readHash()) return;
+    pendingDir.current = dir;
+    depth.current += 1;
+    window.location.hash = path;
+  }, []);
+
+  const back = useCallback((fallback: string) => {
+    if (depth.current > 0) {
+      depth.current -= 1;
+      pendingDir.current = "back";
+      window.history.back();
+    } else {
+      pendingDir.current = "back";
+      window.location.hash = fallback;
+    }
+  }, []);
+
+  const value = useMemo(() => ({ ...route, go, back }), [route, go, back]);
+  return <RouterCtx.Provider value={value}>{children}</RouterCtx.Provider>;
+}
+
+export function useRouter() {
+  const ctx = useContext(RouterCtx);
+  if (!ctx) throw new Error("useRouter fora do RouterProvider");
+  return ctx;
+}
