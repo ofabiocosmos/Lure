@@ -14,6 +14,7 @@ import {
   inTrial,
   money,
   monthName,
+  monthHistory,
   monthShort,
   monthlyValue,
   myPrice,
@@ -64,15 +65,20 @@ export function Insights() {
 
   const paid = state.subs.filter((s) => !inTrial(s));
   const trials = state.subs.length - paid.length;
-  const total = Math.round(paid.reduce((tot, s) => tot + monthlyValue(s), 0) * 100) / 100;
+  const history = monthHistory(paid, 6);
+  const [mi, setMi] = useState(history.length - 1);
+  const shown = history[Math.min(mi, history.length - 1)];
+  const total = shown.total;
+  const valueOf = new Map(shown.values.map((x) => [x.s.id, x.value]));
+  const inMonth = paid.filter((s) => valueOf.has(s.id));
 
   const items: Item[] =
     view === "servico"
-      ? paid.map((s) => ({ key: s.id, name: s.name, value: monthlyValue(s), color: serviceColor(s.serviceId), subId: s.id }))
+      ? inMonth.map((s) => ({ key: s.id, name: s.name, value: valueOf.get(s.id)!, color: serviceColor(s.serviceId), subId: s.id }))
       : CATEGORIES.map((c: Category, i) => ({
           key: c,
           name: t(c),
-          value: paid.filter((s) => s.category === c).reduce((tot, s) => tot + monthlyValue(s), 0),
+          value: inMonth.filter((s) => s.category === c).reduce((tot, s) => tot + valueOf.get(s.id)!, 0),
           color: `var(--cat-${i + 1})`,
         })).filter((i) => i.value > 0);
   items.sort((a, b) => b.value - a.value);
@@ -103,7 +109,15 @@ export function Insights() {
             ]}
           />
           <ProjectionCard subs={state.subs} />
-          <Distribution items={items} total={total} budget={state.budget} sel={sel} setSel={setSel} trials={trials} onOpen={(id) => go(`/inscricao/${id}`)} />
+          <MonthByMonth
+            history={history}
+            index={mi}
+            onSelect={(i) => {
+              setMi(i);
+              setSel(null);
+            }}
+          />
+          <Distribution month={`${cap(monthName(shown.month))} ${shown.year}`} items={items} total={total} budget={state.budget} sel={sel} setSel={setSel} trials={trials} onOpen={(id) => go(`/inscricao/${id}`)} />
           <HistoryCard subs={paid} />
           <Comparisons subs={paid} total={total} budget={state.budget} />
           <ValueCard subs={paid} />
@@ -181,7 +195,79 @@ function ProjectionCard({ subs }: { subs: Subscription[] }) {
 
 /* ---------- Distribuição no formato do Anel ---------- */
 
+/* ---------- Mês a mês ---------- */
+
+type MonthTotal = ReturnType<typeof monthHistory>[number];
+
+/** O que mudou de um mês para o outro, em poucas palavras: quem entrou, saiu ou subiu. */
+function why(cur: MonthTotal, prev: MonthTotal) {
+  const before = new Map(prev.values.map((x) => [x.s.id, x.value]));
+  const now = new Map(cur.values.map((x) => [x.s.id, x.value]));
+  const added = cur.values.filter((x) => !before.has(x.s.id)).map((x) => t("{name} entrou", { name: x.s.name }));
+  const removed = prev.values.filter((x) => !now.has(x.s.id)).map((x) => t("{name} saiu", { name: x.s.name }));
+  const raised = cur.values.filter((x) => (before.get(x.s.id) ?? x.value) < x.value - 0.004).map((x) => t("{name} subiu", { name: x.s.name }));
+  return [...added, ...removed, ...raised][0];
+}
+
+function MonthByMonth({ history, index, onSelect }: { history: MonthTotal[]; index: number; onSelect: (i: number) => void }) {
+  const reduce = useReducedMotion();
+  const cur = history[index];
+  const prev = history[index - 1];
+  const max = Math.max(...history.map((m) => m.total), 1);
+  const diff = prev ? Math.round((cur.total - prev.total) * 100) / 100 : 0;
+  const prevName = prev ? monthName(prev.month) : "";
+  const delta = !prev
+    ? null
+    : Math.abs(diff) < 0.005
+      ? t("igual a {m}", { m: prevName })
+      : t(diff > 0 ? "{v} a mais que {m}" : "{v} a menos que {m}", { v: money(Math.abs(diff)), m: prevName });
+  const reason = prev ? why(cur, prev) : undefined;
+
+  return (
+    <Section id="meses" title={t("Mês a mês")} meta={<span className="t-caption text-text-2">{t("últimos 6 meses")}</span>}>
+      <Card as="div" className="flex flex-col gap-4 p-5">
+        <div className="flex flex-col gap-0.5" aria-live="polite">
+          <span className="t-caps text-text-2">
+            {monthName(cur.month)} {cur.year}
+          </span>
+          <p className="flex items-baseline gap-1 text-text">
+            <span className="t-strong text-text-2">R$</span>
+            <span className="t-number-lg text-[28px] leading-9">{money(cur.total)}</span>
+          </p>
+          {delta && <span className="t-caption text-text-2">{[delta, reason].filter(Boolean).join(" · ")}</span>}
+        </div>
+        <div role="radiogroup" aria-label={t("Meses")} className="flex h-[136px] items-end gap-2">
+          {history.map((m, i) => {
+            const on = i === index;
+            return (
+              <button
+                key={`${m.year}-${m.month}`}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={t("Total de {m}: {v}", { m: `${monthName(m.month)} ${m.year}`, v: brl(m.total) })}
+                onClick={() => onSelect(i)}
+                className="flex h-full flex-1 cursor-pointer flex-col items-stretch justify-end gap-1.5"
+              >
+                <motion.span
+                  className={`block rounded-[8px] ${on ? "bg-accent" : "bg-text/12"}`}
+                  initial={false}
+                  animate={{ height: Math.max(8, Math.round((110 * m.total) / max)) }}
+                  transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 28 }}
+                />
+                <span className={`t-caption text-center ${on ? "font-semibold text-text" : "text-text-2"}`}>{monthShort(m.month)}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="t-caption text-text-2">{t("Toque num mês para ver a distribuição dele.")}</p>
+      </Card>
+    </Section>
+  );
+}
+
 function Distribution({
+  month,
   items,
   total,
   budget,
@@ -190,6 +276,7 @@ function Distribution({
   trials,
   onOpen,
 }: {
+  month: string;
   items: Item[];
   total: number;
   budget: number;
@@ -219,7 +306,6 @@ function Distribution({
   }, [target, reduce, angle]);
 
   const toggle = (key: string) => setSel((k) => (k === key ? null : key));
-  const month = `${cap(monthName(TODAY.getMonth()))} ${TODAY.getFullYear()}`;
 
   return (
     <Section id="dist" title={t("Distribuição")} meta={<span className="t-caption text-text-2">{month}</span>}>

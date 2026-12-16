@@ -382,6 +382,34 @@ export function priceOn(s: Subscription, date: Date) {
   return Math.round(myPrice(s) * (next.price / s.price) * 100) / 100;
 }
 
+/** Valor mensal (a sua parte) de uma inscrição num mês que já passou, pelo histórico de preços.
+ *  `null` quando ela ainda não existia naquele mês. O mês atual usa o valor de hoje. */
+export function valueInMonth(s: Subscription, year: number, month: number): number | null {
+  const current = year === TODAY.getFullYear() && month === TODAY.getMonth();
+  if (current) return monthlyValue(s);
+  if (NEW_THIS_MONTH.includes(s.serviceId)) return null;
+  const hist = PRICE_HISTORY[`${s.serviceId}:${s.planId}`];
+  if (!hist || s.cycle !== "mensal") return monthlyValue(s);
+  const at = new Date(year, month, 28);
+  const entry = [...hist].reverse().find((h) => parseDate(h.from) <= at);
+  if (!entry) return null;
+  return Math.round(entry.price * (myPrice(s) / s.price) * 100) / 100;
+}
+
+/** Totais dos últimos `months` meses (o atual por último), com o valor de cada inscrição. */
+export function monthHistory(subs: Subscription[], months = 6) {
+  return Array.from({ length: months }, (_, i) => {
+    const d = new Date(TODAY.getFullYear(), TODAY.getMonth() - (months - 1 - i), 1);
+    const year = d.getFullYear();
+    const month = d.getMonth();
+    const values = subs
+      .map((s) => ({ s, value: valueInMonth(s, year, month) }))
+      .filter((x): x is { s: Subscription; value: number } => x.value !== null);
+    const total = Math.round(values.reduce((tot, x) => tot + x.value, 0) * 100) / 100;
+    return { year, month, total, values };
+  });
+}
+
 /** Quanto sai em cada um dos próximos meses (cobranças no mês). Testes grátis entram depois do fim. */
 export function projection(subs: Subscription[], months = 12) {
   return Array.from({ length: months }, (_, k) => {

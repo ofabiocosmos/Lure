@@ -58,6 +58,10 @@ export function SpendStrip({ subs }: { subs: Subscription[] }) {
   const total = items.reduce((t, i) => t + i.v, 0);
   if (!items.length || total <= 0) return null;
   const legend = items.map(({ s, v }) => `${s.name} ${money(v)}`).join(" · ");
+  // Na tela, só as 3 maiores e quantas sobram; o leitor de tela ouve a lista inteira.
+  const shown = items.slice(0, 3).map(({ s, v }) => `${s.name} ${money(v)}`);
+  const rest = items.length - shown.length;
+  const short = rest > 0 ? `${shown.join(" · ")} ${t("e mais {n}", { n: rest })}` : shown.join(" · ");
   return (
     <div className="flex flex-col gap-1.5 pt-2">
       <div className="flex h-1.5 w-full gap-[2px]" role="img" aria-label={t("Gastos por serviço: {l}", { l: legend })}>
@@ -73,7 +77,7 @@ export function SpendStrip({ subs }: { subs: Subscription[] }) {
         ))}
       </div>
       <p aria-hidden="true" className="t-caption text-text-2">
-        {legend}
+        {short}
       </p>
     </div>
   );

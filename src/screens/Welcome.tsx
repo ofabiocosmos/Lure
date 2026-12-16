@@ -1,11 +1,10 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import { Bell, Check, ChevronLeft, ShieldCheck, Tag, Trash2, TrendingUp, X } from "lucide-react";
+import { Check, ChevronLeft, Pencil, Trash2, TrendingUp } from "lucide-react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type Variants } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { ProgressMark } from "@/components/ui/Mark";
+import { Mark, ProgressMark } from "@/components/ui/Mark";
 import { Button, IconButton, TextField } from "@/components/ui/primitives";
 import { money, monthName } from "@/lib/data";
 import { LANGS, t } from "@/lib/i18n";
@@ -45,40 +44,25 @@ function Collage() {
   );
 }
 
-/** Linha da arte de um card: ícone, o que é e um resumo curto. `tone` pinta o ícone. */
-type ArtRow = { icon: LucideIcon; title: string; note: string; tone: "ok" | "no" | "neutral" };
+type Art = "form" | "notices" | "control";
 
-/** Cards do passo final: a pessoa aceita um por um (botão ou arrastar para o lado). */
-const CARDS: { icon: LucideIcon; title: string; body: string; rows: ArtRow[] }[] = [
+/** Cards do passo final: a pessoa aceita um por um (botão ou arrastar para o lado).
+ *  Cada um mostra um pedaço real do app, com uma animação curta quando chega na frente. */
+const CARDS: { art: Art; title: string; body: string }[] = [
   {
-    icon: ShieldCheck,
+    art: "form",
     title: "Seus dados ficam com você",
     body: "O Scription não pede senha do banco nem lê o seu cartão. Você digita só o que quiser acompanhar.",
-    rows: [
-      { icon: X, title: "Senha do banco", note: "não pedimos", tone: "no" },
-      { icon: X, title: "Leitura do cartão", note: "não fazemos", tone: "no" },
-      { icon: Check, title: "O que você digitar", note: "só isso", tone: "ok" },
-    ],
   },
   {
-    icon: Bell,
+    art: "notices",
     title: "Avisos antes de cobrar",
     body: "Escolha quantos dias antes quer ser lembrado. Também avisamos quando um preço ou plano muda.",
-    rows: [
-      { icon: Bell, title: "Lembrete de cobrança", note: "1 dia antes", tone: "neutral" },
-      { icon: TrendingUp, title: "Mudança de preço", note: "quando o valor mudar", tone: "neutral" },
-      { icon: Tag, title: "Mudança no plano", note: "quando o plano mudar", tone: "neutral" },
-    ],
   },
   {
-    icon: Trash2,
+    art: "control",
     title: "Você no controle",
     body: "Edite ou exclua qualquer inscrição quando quiser. Excluir aqui não cancela no serviço.",
-    rows: [
-      { icon: Check, title: "Editar inscrição", note: "quando quiser", tone: "ok" },
-      { icon: Check, title: "Excluir do Scription", note: "quando quiser", tone: "ok" },
-      { icon: X, title: "Cancelar no serviço", note: "é feito no próprio serviço", tone: "no" },
-    ],
   },
 ];
 
@@ -387,18 +371,11 @@ const cardVariants: Variants = {
   fade: { opacity: 0, transition: { duration: 0.1 } },
 };
 
-const TONE: Record<ArtRow["tone"], string> = {
-  ok: "bg-[color-mix(in_srgb,var(--status-ok)_22%,transparent)] text-text",
-  no: "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-danger",
-  neutral: "bg-subtle text-text",
-};
-
 function StackCard({ card, depth, onAccept }: { card: (typeof CARDS)[number]; depth: number; onAccept: (dir: number) => void }) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-240, 240], [-12, 12]);
   const reduce = useReducedMotion();
   const top = depth === 0;
-  const Icon = card.icon;
 
   return (
     <motion.div
@@ -417,28 +394,154 @@ function StackCard({ card, depth, onAccept }: { card: (typeof CARDS)[number]; de
       }}
       aria-hidden={!top}
     >
-      <div className="flex flex-col items-center gap-2.5 rounded-lg bg-subtle px-3.5 pb-[18px] pt-5">
-        <Icon size={40} strokeWidth={1.5} aria-hidden="true" className="mb-1 text-text" />
-        <ul className="flex w-full flex-col gap-2">
-          {card.rows.map((r) => {
-            const RowIcon = r.icon;
-            return (
-              <li key={r.title} className="flex items-center gap-2.5 rounded-md bg-card px-3 py-2.5">
-                <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${TONE[r.tone]}`}>
-                  <RowIcon size={16} strokeWidth={2.4} />
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="t-strong text-[14px] leading-[18px] text-text">{t(r.title)}</span>
-                  <span className="t-caption text-text-2">{t(r.note)}</span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+      <div aria-hidden="true" className="flex min-h-[214px] flex-col justify-center gap-2.5 rounded-lg bg-subtle px-3.5 py-4">
+        {card.art === "form" && <FormArt active={top} />}
+        {card.art === "notices" && <NoticesArt active={top} />}
+        {card.art === "control" && <ControlArt active={top} />}
       </div>
       <h2 className="t-title-md text-text">{t(card.title)}</h2>
       <p className="t-body text-text-2">{t(card.body)}</p>
     </motion.div>
+  );
+}
+
+/* ---------- Arte dos cards: pedaços reais do app, animados quando o card chega na frente ---------- */
+
+const tile = "flex items-center gap-2.5 rounded-md bg-card px-3 py-2.5";
+
+/** Card 1: o formulário com o que a pessoa digita. Os campos se preenchem como se alguém digitasse. */
+function FormArt({ active }: { active: boolean }) {
+  const reduce = useReducedMotion();
+  const value = `R$ ${money(44.9)}`;
+  const day = "18";
+  const total = value.length + day.length;
+  const n = useMotionValue(reduce ? total : 0);
+  useEffect(() => {
+    if (!active || reduce) return;
+    n.set(0);
+    const c = animate(n, total, { duration: 1.4, ease: "linear", delay: 0.35 });
+    return () => c.stop();
+  }, [active, reduce, n, total]);
+  const typedValue = useTransform(n, (v) => value.slice(0, Math.floor(v)));
+  const typedDay = useTransform(n, (v) => day.slice(0, Math.max(0, Math.floor(v) - value.length)));
+  const cursor1 = useTransform(n, (v) => (v < value.length ? 1 : 0));
+  const cursor2 = useTransform(n, (v) => (v >= value.length ? 1 : 0));
+  const done = useTransform(n, [total - 0.5, total], [0, 1]);
+  const caret = "ml-px inline-block h-4 w-[1.5px] translate-y-[3px] bg-accent";
+  return (
+    <>
+      <div className={tile}>
+        <Logo logo="netflix" name="Netflix" size={32} />
+        <span className="flex flex-col">
+          <span className="t-strong text-[14px] leading-[18px] text-text">Netflix</span>
+          <span className="t-caption text-text-2">{t("Padrão")}</span>
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5 rounded-md bg-card px-3 py-2">
+        <span className="text-[11px] font-medium leading-4 text-text-2">{t("Valor")}</span>
+        <span className="t-number text-text">
+          <motion.span>{typedValue}</motion.span>
+          <motion.span className={caret} style={{ opacity: cursor1 }} />
+        </span>
+      </div>
+      <div className="flex flex-col gap-0.5 rounded-md bg-card px-3 py-2">
+        <span className="text-[11px] font-medium leading-4 text-text-2">{t("Dia da cobrança")}</span>
+        <span className="t-number text-text">
+          <motion.span>{typedDay}</motion.span>
+          <motion.span className={caret} style={{ opacity: cursor2 }} />
+        </span>
+      </div>
+      <motion.p style={{ opacity: done }} className="t-caption flex items-center gap-1.5 font-medium text-text">
+        <Check size={14} strokeWidth={2.6} />
+        {t("Só isso. Sem banco, sem cartão.")}
+      </motion.p>
+    </>
+  );
+}
+
+/** Card 2: notificações do Scription descendo do topo, uma depois da outra. */
+function NoticesArt({ active }: { active: boolean }) {
+  const reduce = useReducedMotion();
+  const notices = [
+    { logo: "netflix", name: "Netflix", title: t("Netflix cobra amanhã"), body: t("{v} no dia {d}", { v: `R$ ${money(44.9)}`, d: 18 }), when: t("agora") },
+    {
+      logo: "spotify",
+      name: "Spotify",
+      title: t("O Spotify vai subir"),
+      body: t("De {a} para {b} em {m}", { a: `R$ ${money(19.9)}`, b: `R$ ${money(21.9)}`, m: monthName(0) }),
+      when: t("ontem"),
+    },
+  ];
+  return (
+    <>
+      {notices.map((n, i) => (
+        <motion.div
+          key={n.name}
+          className="flex items-start gap-2.5 rounded-[18px] border border-border-card bg-card px-3 py-2.5 shadow-card"
+          initial={reduce ? false : { opacity: 0, y: -28, scale: 0.96 }}
+          animate={active || reduce ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: -28, scale: 0.96 }}
+          transition={{ type: "spring", stiffness: 300, damping: 24, delay: active && !reduce ? 0.3 + i * 0.55 : 0 }}
+        >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-subtle text-text">
+            <Mark size={22} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex justify-between gap-2 text-[11px] leading-4 text-text-2">
+              <span className="font-medium">Scription</span>
+              {n.when}
+            </span>
+            <span className="t-strong text-[14px] leading-[18px] text-text">{n.title}</span>
+            <span className="t-caption text-text-2">{n.body}</span>
+          </span>
+          <Logo logo={n.logo} name={n.name} size={32} />
+        </motion.div>
+      ))}
+    </>
+  );
+}
+
+/** Card 3: editar (o lápis pisca) e excluir (a linha desliza e mostra Excluir). */
+function ControlArt({ active }: { active: boolean }) {
+  const reduce = useReducedMotion();
+  const run = active && !reduce;
+  return (
+    <>
+      <div className={tile}>
+        <Logo logo="smartfit" name="Smart Fit" size={32} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="t-strong text-[14px] leading-[18px] text-text">Smart Fit</span>
+          <span className="t-caption text-text-2">{t("{plan} · dia {d}", { plan: "Black", d: 5 })}</span>
+        </span>
+        <span className="t-number text-text">{money(129.9)}</span>
+        <motion.span
+          className="flex text-text-2"
+          animate={run ? { scale: [1, 1.35, 1], color: ["var(--text-2)", "var(--accent)", "var(--text-2)"] } : { scale: 1 }}
+          transition={{ duration: 0.7, delay: 0.4 }}
+        >
+          <Pencil size={16} strokeWidth={2} />
+        </motion.span>
+      </div>
+      <div className="relative overflow-hidden rounded-md bg-danger">
+        <span className="t-caption absolute inset-y-0 right-3.5 flex items-center gap-1.5 font-semibold text-on-danger">
+          <Trash2 size={16} strokeWidth={2} />
+          {t("Excluir")}
+        </span>
+        <motion.div
+          className={`${tile} relative rounded-none`}
+          initial={false}
+          animate={{ x: active || reduce ? -96 : 0 }}
+          transition={run ? { type: "spring", stiffness: 220, damping: 24, delay: 1.2 } : { duration: 0 }}
+        >
+          <Logo logo="spotify" name="Spotify" size={32} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="t-strong text-[14px] leading-[18px] text-text">Spotify</span>
+            <span className="t-caption text-text-2">{t("{plan} · dia {d}", { plan: t("Individual"), d: 20 })}</span>
+          </span>
+          <span className="t-number text-text">{money(21.9)}</span>
+        </motion.div>
+      </div>
+      <p className="t-caption px-0.5 text-text-2">{t("Excluir aqui não cancela no {name}.", { name: "Spotify" })}</p>
+    </>
   );
 }
 

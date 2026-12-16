@@ -28,16 +28,18 @@ export function Dashboard() {
   });
   const weekSum = week.reduce((tot, s) => tot + myPrice(s), 0);
 
+  const pill =
+    "t-strong inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-subtle px-3 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100";
+
   return (
     <>
     <Screen label={t("Painel")} tab>
-      <div className="flex items-center">
-        <h1 tabIndex={-1} className="t-strong flex h-12 items-center rounded-full border border-border-card bg-card px-5 text-text shadow-card outline-none">
-          {month}
-        </h1>
-      </div>
+      <h1 tabIndex={-1} className="sr-only">
+        {t("Painel")} · {month}
+      </h1>
 
-      <Card className="flex flex-col gap-1 p-5" aria-label={t("Total mensal")}>
+      <Section id="resumo" title={t("Resumo do mês")}>
+      <Card as="div" className="flex flex-col gap-1 p-5">
         {/* O total leva aos Insights (o mesmo que o botão Insights, mais abaixo). */}
         <button
           type="button"
@@ -46,7 +48,10 @@ export function Dashboard() {
           aria-label={t("Total mensal: {v}. Abrir Insights", { v: brl(total) })}
           className="-m-2 flex cursor-pointer flex-col gap-1 rounded-lg p-2 text-left transition-transform duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
         >
-          <span className="t-caps text-text-2">{t("Total mensal")}</span>
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="t-caps text-text-2">{t("Total mensal")}</span>
+            <span className="t-caption text-text-2">{month}</span>
+          </span>
           <GiantTotal value={total} />
         <span className="t-caption text-text-2">
           {paid.length ? plural(paid.length, "1 inscrição ativa", "{n} inscrições ativas") : subs.length ? t("nada pago ainda") : t("nenhuma inscrição ainda")}
@@ -70,11 +75,11 @@ export function Dashboard() {
             </div>
             <BudgetBar used={total} budget={state.budget} />
             <div className="mt-3 flex gap-2">
-              <button type="button" onClick={() => setSheet(true)} aria-label={t("Ajustar orçamento")} className="t-strong inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-subtle px-3 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100">
+              <button type="button" onClick={() => setSheet(true)} aria-label={t("Ajustar orçamento")} className={pill}>
                 <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t("Ajustar")}
               </button>
-              <button type="button" data-tour="insights" onClick={() => go("/insights")} className="t-strong inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-subtle px-3 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100">
+              <button type="button" data-tour="insights" onClick={() => go("/insights")} className={pill}>
                 <ChartPie size={16} strokeWidth={1.75} aria-hidden="true" />
                 {t("Insights")}
               </button>
@@ -82,6 +87,7 @@ export function Dashboard() {
           </>
         )}
       </Card>
+      </Section>
 
       {subs.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 px-5 py-8 text-center">
@@ -94,15 +100,17 @@ export function Dashboard() {
         </Card>
       ) : (
         <>
+          <Section id="semana" title={t("Esta semana")}>
           <div className="flex gap-3">
             <StatCard label={t("Próxima")} title={next.name} value={money(myPrice(next))} caption={relative(parseDate(next.nextDate))} />
             <StatCard
-              label={t("Esta semana")}
+              label={t("Total")}
               title={plural(week.length, "1 cobrança", "{n} cobranças")}
               value={money(weekSum)}
               caption={week.length ? t("até {d}", { d: shortDate(parseDate(week[week.length - 1].nextDate)) }) : t("nos próximos 7 dias")}
             />
           </div>
+          </Section>
 
           <Section
             id="proximas"
