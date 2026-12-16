@@ -4,7 +4,7 @@ import { ChevronLeft } from "lucide-react";
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useState } from "react";
 import { DiagonalArt } from "@/components/ui/details";
-import { Card, Divider, IconButton, Segmented } from "@/components/ui/primitives";
+import { Card, Divider, IconButton, Segmented, Section } from "@/components/ui/primitives";
 import {
   brl,
   cap,
@@ -134,10 +134,8 @@ function ProjectionCard({ subs }: { subs: Subscription[] }) {
   const first = raises[0];
 
   return (
-    <Card className="flex flex-col gap-2 p-5" aria-labelledby="proj">
-      <h2 id="proj" className="t-caps text-text-2">
-        {t("Projeção")}
-      </h2>
+    <Section id="proj" title={t("Projeção")}>
+    <Card as="div" className="flex flex-col gap-2 p-5">
       <p className="flex items-baseline gap-1 text-text">
         <span className="t-strong text-text-2">R$</span>
         <span className="t-number-lg text-[32px] leading-10">{money(sum)}</span>
@@ -177,6 +175,7 @@ function ProjectionCard({ subs }: { subs: Subscription[] }) {
           : t("Sem reajustes anunciados nos próximos meses.")}
       </p>
     </Card>
+    </Section>
   );
 }
 
@@ -223,13 +222,8 @@ function Distribution({
   const month = `${cap(monthName(TODAY.getMonth()))} ${TODAY.getFullYear()}`;
 
   return (
-    <Card className="flex flex-col gap-3 p-5" aria-labelledby="dist">
-      <div className="flex items-baseline justify-between">
-        <h2 id="dist" className="t-caps text-text-2">
-          {t("Distribuição")}
-        </h2>
-        <span className="t-caption text-text-2">{month}</span>
-      </div>
+    <Section id="dist" title={t("Distribuição")} meta={<span className="t-caption text-text-2">{month}</span>}>
+    <Card as="div" className="flex flex-col gap-3 p-5">
 
       <div className="relative mx-auto" style={{ width: SIZE, height: SIZE }}>
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
@@ -302,6 +296,7 @@ function Distribution({
       </ul>
       {trials > 0 && <p className="t-caption text-text-2">{plural(trials, "1 teste grátis fica fora até acabar.", "{n} testes grátis ficam fora até acabarem.")}</p>}
     </Card>
+    </Section>
   );
 }
 
@@ -335,10 +330,8 @@ function HistoryCard({ subs }: { subs: Subscription[] }) {
     .slice(0, 5);
   if (!rows.length) return null;
   return (
-    <Card className="px-5 pb-2 pt-5" aria-labelledby="hist">
-      <h2 id="hist" className="t-caps text-text-2">
-        {t("Histórico de preços")}
-      </h2>
+    <Section id="hist" title={t("Histórico de preços")}>
+    <Card as="div" className="px-5 pb-2 pt-3">
       <ul>
         {rows.map(({ s, hist }, i) => {
           const prices = hist.map((h) => h.price);
@@ -366,6 +359,7 @@ function HistoryCard({ subs }: { subs: Subscription[] }) {
         })}
       </ul>
     </Card>
+    </Section>
   );
 }
 
@@ -392,10 +386,8 @@ function Comparisons({ subs, total, budget }: { subs: Subscription[]; total: num
       : []),
   ];
   return (
-    <Card className="px-5 pb-2 pt-5" aria-labelledby="comp">
-      <h2 id="comp" className="t-caps text-text-2">
-        {t("Comparações")}
-      </h2>
+    <Section id="comp" title={t("Comparações")}>
+    <Card as="div" className="px-5 pb-2 pt-3">
       <ul>
         {rows.map(([title, meta, value], i) => (
           <li key={title}>
@@ -411,6 +403,7 @@ function Comparisons({ subs, total, budget }: { subs: Subscription[]; total: num
         ))}
       </ul>
     </Card>
+    </Section>
   );
 }
 
@@ -433,10 +426,8 @@ function ValueCard({ subs }: { subs: Subscription[] }) {
     .slice(0, 3);
 
   return (
-    <Card className="px-5 pb-2 pt-5" aria-labelledby="cb">
-      <h2 id="cb" className="t-caps text-text-2">
-        {t("Custo-benefício")}
-      </h2>
+    <Section id="cb" title={t("Custo-benefício")}>
+    <Card as="div" className="px-5 pb-2 pt-3">
       <h3 className="t-strong pt-3 text-text">{t("Quanto cada uma custa por dia")}</h3>
       <ul className="pb-2 pt-1">
         {perDay.map(({ s, v }) => (
@@ -465,5 +456,6 @@ function ValueCard({ subs }: { subs: Subscription[] }) {
         </>
       )}
     </Card>
+    </Section>
   );
 }

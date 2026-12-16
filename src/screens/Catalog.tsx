@@ -52,7 +52,7 @@ export function Catalog() {
       </div>
 
       {/* Linha rolável: os filtros não empurram a grade para baixo. */}
-      <div role="group" aria-label={t("Filtrar por categoria")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+      <div role="group" aria-label={t("Filtrar por categoria")} data-drag-scroll className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         {(["Todos", ...CATEGORIES] as const).map((c) => (
           <Chip key={c} selected={filter === c} onClick={() => setFilter(c)} className="shrink-0">
             {t(c)}
@@ -81,7 +81,7 @@ export function Catalog() {
               {t(c)}
             </h2>
             {/* Cada categoria rola para o lado; o último app fica cortado na borda para mostrar que tem mais. */}
-            <ul className="no-scrollbar -mx-4 flex snap-x snap-proximity gap-[14px] overflow-x-auto scroll-px-4 px-4 pb-1">
+            <ul data-drag-scroll className="no-scrollbar -mx-4 flex snap-x snap-proximity gap-[14px] overflow-x-auto scroll-px-4 px-4 pb-1">
               {items.map((s) => (
                 <li key={s.id} className="w-[74px] shrink-0 snap-start">
                   <Tile service={s} onPick={() => go(`/adicionar/${s.id}`)} />

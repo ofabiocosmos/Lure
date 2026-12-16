@@ -22,6 +22,7 @@ import { Profile } from "./Profile";
 import { SubscriptionForm } from "./SubscriptionForm";
 import { Subscriptions } from "./Subscriptions";
 import { Welcome } from "./Welcome";
+import { useDragScroll } from "@/lib/useDragScroll";
 
 const TABS = ["/painel", "/inscricoes", "/calendario", "/novidades", "/ajustes"];
 
@@ -75,6 +76,7 @@ const variants: Variants = {
 function Shell() {
   const { path, dir } = useRouter();
   const { state, dispatch } = useStore();
+  useDragScroll();
   const tab = TABS.find((t) => t === path);
   // Antes de desenhar: datas, avisos e textos fora de componentes leem o idioma daqui.
   setCurrentLang(state.lang);

@@ -46,42 +46,53 @@ export function Tour({ step }: { step: number }) {
     const root = ref.current?.parentElement?.closest<HTMLElement>("[data-app-root]");
     if (!root) return;
     let el: HTMLElement | null = null;
+    let frame = 0;
     let tries = 0;
-    let timer = 0;
-    const measure = () => {
-      if (!el) return;
+    let still = 0;
+    let lastKey = "";
+    let scrolled = false;
+
+    const read = (): Box | null => {
+      if (!el) return null;
       const rr = root.getBoundingClientRect();
       const scale = rr.width / root.offsetWidth || 1; // a moldura do celular pode estar reduzida
       const r = el.getBoundingClientRect();
       const radius = parseFloat(getComputedStyle(el).borderRadius) || 16;
-      setHeight(root.offsetHeight);
-      setBox({
+      return {
         x: (r.left - rr.left) / scale - PAD,
         y: (r.top - rr.top) / scale - PAD,
         w: r.width / scale + PAD * 2,
         h: r.height / scale + PAD * 2,
         r: radius + PAD,
-      });
+      };
     };
-    // O Painel pode ainda estar entrando: procura o alvo até ele aparecer e esperar a animação.
-    const find = () => {
-      el = root.querySelector<HTMLElement>(`[data-tour="${s.target}"]`);
-      if (el) {
-        el.scrollIntoView({ block: "nearest" });
-        measure();
-        timer = window.setTimeout(measure, 450);
-      } else if (tries++ < 40) {
-        timer = window.setTimeout(find, 50);
-      } else {
-        dispatch({ type: "tour", step: null });
+
+    // Segue o alvo a cada quadro: o Painel entra deslizando e a tela pode rolar.
+    // O destaque só aparece quando o alvo para de se mexer, para não nascer fora do lugar.
+    const tick = () => {
+      if (!el) {
+        el = root.querySelector<HTMLElement>(`[data-tour="${s.target}"]`);
+        if (!el && tries++ > 120) {
+          dispatch({ type: "tour", step: null });
+          return;
+        }
       }
+      if (el && !scrolled) {
+        scrolled = true;
+        el.scrollIntoView({ block: "nearest" });
+      }
+      const b = read();
+      if (b) {
+        const key = [b.x, b.y, b.w, b.h].map((v) => Math.round(v * 2)).join(",");
+        still = key === lastKey ? still + 1 : 0;
+        lastKey = key;
+        if (still === 4) setHeight(root.offsetHeight);
+        if (still >= 4) setBox((prev) => (prev && prev.x === b.x && prev.y === b.y && prev.w === b.w && prev.h === b.h ? prev : b));
+      }
+      frame = requestAnimationFrame(tick);
     };
-    find();
-    window.addEventListener("resize", measure);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("resize", measure);
-    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [s.target, dispatch]);
 
   useEffect(() => {

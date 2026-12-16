@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { PlanOption } from "@/components/ui/blocks";
 import { Logo } from "@/components/ui/Logo";
-import { Button, Card, Checkbox, Divider, IconButton } from "@/components/ui/primitives";
+import { Button, Card, Checkbox, Divider, IconButton, Section } from "@/components/ui/primitives";
 import { brl, getService, inTrial, money, myPrice, parseDate, planName, relative, reminderText, shortDate, trialProgress } from "@/lib/data";
 import { getLang, plural, t } from "@/lib/i18n";
 import { useRouter, useStore } from "@/lib/store";
@@ -112,14 +112,13 @@ export function Detail({ id }: { id: string }) {
         </Card>
 
         {split && (
-          <Card className="px-4 pb-1 pt-4" aria-labelledby="dividido">
-            <div className="flex items-baseline justify-between">
-              <h2 id="dividido" className="t-caps text-text-2">
-                {t("Dividido com")}
-              </h2>
-              <span className="t-caption text-text-2">{t("{a} de {b} pagaram", { a: paidCount, b: split.people.length - 1 })}</span>
-            </div>
-            <ul className="pt-1">
+          <Section
+            id="dividido"
+            title={t("Dividido com")}
+            meta={<span className="t-caption text-text-2">{t("{a} de {b} pagaram", { a: paidCount, b: split.people.length - 1 })}</span>}
+          >
+          <Card as="div" className="px-4 py-1">
+            <ul>
               {split.people.map((p, i) => (
                 <li key={p.id}>
                   {i > 0 && <Divider />}
@@ -145,6 +144,7 @@ export function Detail({ id }: { id: string }) {
               ))}
             </ul>
           </Card>
+          </Section>
         )}
 
         {plans.length > 0 && (

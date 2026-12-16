@@ -40,7 +40,7 @@ export function News() {
         />
       ) : (
         <>
-          <div role="group" aria-label={t("Filtrar por serviço")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+          <div role="group" aria-label={t("Filtrar por serviço")} data-drag-scroll className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
             <Chip selected={filter === "todas"} onClick={() => setFilter("todas")} className="shrink-0">
               {t("Todas")}
             </Chip>

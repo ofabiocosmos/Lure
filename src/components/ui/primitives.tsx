@@ -14,6 +14,33 @@ export function Card({ className = "", children, as: Tag = "section", ...rest }:
   );
 }
 
+/** Seção com o título fora do bloco: título em cima, conteúdo (cards) embaixo. */
+export function Section({
+  id,
+  title,
+  meta,
+  className = "",
+  children,
+}: {
+  id: string;
+  title: string;
+  meta?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section aria-labelledby={id} className={`flex flex-col gap-3 pt-2 ${className}`}>
+      <div className="flex min-h-7 items-center justify-between gap-3 px-1">
+        <h2 id={id} className="t-title-md text-text">
+          {title}
+        </h2>
+        {meta}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 type ButtonStyle = "primary" | "secondary" | "destructive";
 export function Button({
   variant = "primary",

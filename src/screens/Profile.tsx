@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Globe, Pencil, ShieldCheck, UserRound } from
 import { AnimatePresence } from "motion/react";
 import { useId, useState } from "react";
 import { SettingsRow } from "@/components/ui/blocks";
-import { Button, Card, Divider, IconButton, TextField } from "@/components/ui/primitives";
+import { Button, Card, Divider, IconButton, TextField, Section } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { LANGS, t } from "@/lib/i18n";
 import { useRouter, useStore, type Profile as ProfileData } from "@/lib/store";
@@ -71,10 +71,8 @@ export function Profile() {
   const lang = LANGS.find((l) => l.value === state.lang)!;
 
   const prefs = (
-    <Card className="px-4 py-1" aria-labelledby="prefs">
-      <h2 id="prefs" className="t-caps pb-1 pt-3 text-text-2">
-        {t("Preferências da conta")}
-      </h2>
+    <Section id="prefs" title={t("Preferências da conta")}>
+    <Card as="div" className="px-4 py-1">
       <button type="button" aria-haspopup="dialog" onClick={() => setLangSheet(true)} className="w-full cursor-pointer text-left">
         <SettingsRow
           icon={Globe}
@@ -90,6 +88,7 @@ export function Profile() {
         </>
       )}
     </Card>
+    </Section>
   );
 
   return (

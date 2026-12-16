@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BudgetSheet } from "@/components/ui/BudgetSheet";
 import { DiagonalArt, GiantTotal, SpendStrip } from "@/components/ui/details";
 import { BudgetBar, StatCard, SubscriptionRow } from "@/components/ui/blocks";
-import { Button, Card, Divider } from "@/components/ui/primitives";
+import { Button, Card, Divider, Section } from "@/components/ui/primitives";
 import { brl, cap, daysUntil, getService, inTrial, trialBadge, money, monthName, monthlyTotal, myPrice, parseDate, planName, relative, shortDate, TODAY, upcoming } from "@/lib/data";
 import { plural, t } from "@/lib/i18n";
 import { useRouter, useStore } from "@/lib/store";
@@ -104,13 +104,16 @@ export function Dashboard() {
             />
           </div>
 
-          <Card className="px-4 py-2">
-            <div className="flex h-11 items-center justify-between">
-              <h2 className="t-caps text-text-2">{t("Próximas cobranças")}</h2>
+          <Section
+            id="proximas"
+            title={t("Próximas cobranças")}
+            meta={
               <button type="button" onClick={() => go("/inscricoes", "tab")} className="t-strong -mr-2 h-11 cursor-pointer rounded-full px-2 text-text">
                 {t("Ver todas")}
               </button>
-            </div>
+            }
+          >
+          <Card as="div" className="px-4 py-2">
             {subs.slice(0, 3).map((s) => (
               <SubscriptionRow
                 key={s.id}
@@ -123,6 +126,7 @@ export function Dashboard() {
               />
             ))}
           </Card>
+          </Section>
         </>
       )}
     </Screen>

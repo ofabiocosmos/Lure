@@ -5,7 +5,7 @@ import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { BudgetSheet } from "@/components/ui/BudgetSheet";
 import { SettingsRow } from "@/components/ui/blocks";
-import { Card, Divider, Segmented, Toggle } from "@/components/ui/primitives";
+import { Card, Divider, Segmented, Toggle, Section } from "@/components/ui/primitives";
 import { brl, monthlyTotal } from "@/lib/data";
 import { t } from "@/lib/i18n";
 import { useRouter, useStore } from "@/lib/store";
@@ -56,10 +56,8 @@ export function Settings() {
           <SettingsRow icon={Coins} title={t("Moeda")} value={t("Real brasileiro (R$)")} />
         </Card>
 
-        <Card className="mt-1 px-4 py-1" aria-labelledby="avisos-title">
-          <h2 id="avisos-title" className="t-caps pb-1 pt-3 text-text-2">
-            {t("Avisos")}
-          </h2>
+        <Section id="avisos-title" title={t("Avisos")}>
+        <Card as="div" className="px-4 py-1">
           <SettingsRow
             icon={TrendingUp}
             title={t("Mudança de preço")}
@@ -81,6 +79,7 @@ export function Settings() {
             trailing={<Toggle checked={state.alerts.news} onChange={alert("news")} label={t("Notícias dos seus serviços")} />}
           />
         </Card>
+        </Section>
 
         <Card className="mt-1 flex flex-col gap-3 p-4">
           <div className="flex items-center gap-3">

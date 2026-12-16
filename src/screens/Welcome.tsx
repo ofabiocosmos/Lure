@@ -1,12 +1,13 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Bell, ChevronLeft, ShieldCheck, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronLeft, ShieldCheck, Tag, Trash2, TrendingUp, X } from "lucide-react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type Variants } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { Mark } from "@/components/ui/Mark";
+import { ProgressMark } from "@/components/ui/Mark";
 import { Button, IconButton, TextField } from "@/components/ui/primitives";
+import { money, monthName } from "@/lib/data";
 import { LANGS, t } from "@/lib/i18n";
 import { ONBOARDED_KEY, useRouter, useStore, type Profile } from "@/lib/store";
 
@@ -44,24 +45,46 @@ function Collage() {
   );
 }
 
+/** Linha da arte de um card: ícone, o que é e um resumo curto. `tone` pinta o ícone. */
+type ArtRow = { icon: LucideIcon; title: string; note: string; tone: "ok" | "no" | "neutral" };
+
 /** Cards do passo final: a pessoa aceita um por um (botão ou arrastar para o lado). */
-const CARDS: { icon: LucideIcon; title: string; body: string }[] = [
+const CARDS: { icon: LucideIcon; title: string; body: string; rows: ArtRow[] }[] = [
   {
     icon: ShieldCheck,
     title: "Seus dados ficam com você",
     body: "O Scription não pede senha do banco nem lê o seu cartão. Você digita só o que quiser acompanhar.",
+    rows: [
+      { icon: X, title: "Senha do banco", note: "não pedimos", tone: "no" },
+      { icon: X, title: "Leitura do cartão", note: "não fazemos", tone: "no" },
+      { icon: Check, title: "O que você digitar", note: "só isso", tone: "ok" },
+    ],
   },
   {
     icon: Bell,
     title: "Avisos antes de cobrar",
     body: "Escolha quantos dias antes quer ser lembrado. Também avisamos quando um preço ou plano muda.",
+    rows: [
+      { icon: Bell, title: "Lembrete de cobrança", note: "1 dia antes", tone: "neutral" },
+      { icon: TrendingUp, title: "Mudança de preço", note: "quando o valor mudar", tone: "neutral" },
+      { icon: Tag, title: "Mudança no plano", note: "quando o plano mudar", tone: "neutral" },
+    ],
   },
   {
     icon: Trash2,
     title: "Você no controle",
     body: "Edite ou exclua qualquer inscrição quando quiser. Excluir aqui não cancela no serviço.",
+    rows: [
+      { icon: Check, title: "Editar inscrição", note: "quando quiser", tone: "ok" },
+      { icon: Check, title: "Excluir do Scription", note: "quando quiser", tone: "ok" },
+      { icon: X, title: "Cancelar no serviço", note: "é feito no próprio serviço", tone: "no" },
+    ],
   },
 ];
+
+/** Etapas da marca: o ponto anda pelo anel e completa a volta no último card. */
+const MARK_STEPS = 5;
+const CARD_STEP = 3;
 
 /** Login simulado: o protótipo não fala com Apple nem Google. */
 const DEMO: Record<"apple" | "google", Profile> = {
@@ -78,13 +101,22 @@ export function Welcome() {
   const { go } = useRouter();
   const [step, setStep] = useState<Step>("idioma");
   const [dir, setDir] = useState(1);
+  const [cardsDone, setCardsDone] = useState(0);
+  const [fromMark, setFromMark] = useState(0);
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
     root.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [step]);
 
+  const markOf = (s: Step) =>
+    s === "idioma" ? 0 : s === "inicio" ? 1 : s === "cards" ? Math.min(CARD_STEP + cardsDone, MARK_STEPS) : 2;
+  const mark = markOf(step);
+  const markEl = <ProgressMark step={mark} from={fromMark} steps={MARK_STEPS} />;
+
   const to = (s: Step) => {
+    setFromMark(mark);
+    if (s === "cards") setCardsDone(0);
     setDir(ORDER.indexOf(s === "email" ? "cards" : s) >= ORDER.indexOf(step === "email" ? "entrar" : step) ? 1 : -1);
     setStep(s);
   };
@@ -102,12 +134,10 @@ export function Welcome() {
   const top = backTo[step] ? (
     <div className="flex items-center justify-between">
       <IconButton icon={ChevronLeft} label={t("Voltar")} variant="ghost" onClick={() => to(backTo[step]!)} />
-      <span className="size-12" aria-hidden="true" />
+      <span className="flex size-12 items-center justify-center text-text">{markEl}</span>
     </div>
   ) : (
-    <span className="flex h-12 items-center text-text">
-      <Mark size={28} />
-    </span>
+    <span className="flex h-12 items-center text-text">{markEl}</span>
   );
 
   return (
@@ -164,7 +194,7 @@ export function Welcome() {
             <>
               <div className="h-[316px]" aria-hidden="true" />
               <span className="t-title-md relative flex items-center gap-2.5 text-text">
-                <Mark size={28} />
+                {markEl}
                 Scription
               </span>
               <h1 tabIndex={-1} className="t-title-lg relative text-text outline-none">
@@ -184,7 +214,7 @@ export function Welcome() {
                 {t("Entre para salvar suas inscrições")}
               </h1>
               <p className="t-body text-text-2">{t("Seus dados ficam na sua conta e aparecem em qualquer aparelho.")}</p>
-              <div className="min-h-6 flex-1" aria-hidden="true" />
+              <InsightsArt />
               <button
                 type="button"
                 onClick={() => login(DEMO.apple)}
@@ -208,7 +238,16 @@ export function Welcome() {
 
           {step === "email" && <EmailLogin onDone={login} />}
 
-          {step === "cards" && <CardStack onDone={finish} />}
+          {step === "cards" && (
+            <CardStack
+              done={cardsDone}
+              onAccept={() => {
+                setFromMark(mark);
+                setCardsDone((n) => n + 1);
+                if (cardsDone + 1 >= CARDS.length) window.setTimeout(finish, 260);
+              }}
+            />
+          )}
         </motion.div>
       </AnimatePresence>
     </main>
@@ -252,15 +291,72 @@ function EmailLogin({ onDone }: { onDone: (p: Profile) => void }) {
   );
 }
 
-function CardStack({ onDone }: { onDone: () => void }) {
-  const [done, setDone] = useState(0);
+/** Arte do login: um pedaço dos Insights (total do mês, projeção e um aviso de reajuste). Decorativa. */
+function InsightsArt() {
+  const reduce = useReducedMotion();
+  const enter = (i: number) =>
+    reduce
+      ? {}
+      : {
+          initial: { opacity: 0, y: 16 },
+          animate: { opacity: 1, y: 0 },
+          transition: { type: "spring" as const, stiffness: 260, damping: 26, delay: 0.12 + i * 0.08 },
+        };
+  const segments: [string, number][] = [
+    ["#FFB800", 29],
+    ["#111111", 27],
+    ["#D97757", 25],
+    ["#E50914", 10],
+    ["#1DB954", 5],
+    ["#3693F3", 4],
+  ];
+  return (
+    <div aria-hidden="true" className="flex min-h-[276px] flex-1 items-center">
+      <div className="relative h-[268px] w-full">
+        <motion.div {...enter(0)} className="absolute left-0 top-0 flex w-[250px] flex-col gap-1.5 rounded-xl border border-border-card bg-card px-[18px] py-4 shadow-card">
+          <span className="t-caps text-text-2">{t("Total do mês")}</span>
+          <span className="flex items-baseline gap-1 text-text">
+            <span className="t-strong text-text-2">R$</span>
+            <span className="t-number-lg text-[32px] leading-10">{money(441.5)}</span>
+          </span>
+          <span className="flex gap-0.5">
+            {segments.map(([c, w]) => (
+              <span key={c} className="h-1.5 rounded-full" style={{ background: c, flexGrow: w, flexBasis: 0, minWidth: 4 }} />
+            ))}
+          </span>
+          <span className="t-caption text-text-2">{t("6 inscrições ativas")}</span>
+        </motion.div>
+        <motion.div {...enter(1)} className="absolute right-0 top-[96px] flex w-[200px] flex-col gap-2.5 rounded-xl border border-border-card bg-card px-4 py-3.5 shadow-card">
+          <span className="t-caps text-text-2">{t("Projeção · 12 meses")}</span>
+          <span className="t-number-lg text-[20px] text-text">R$ {money(5358)}</span>
+          <span className="flex h-[50px] items-end gap-1.5">
+            {[44, 50, 44, 44, 44, 44].map((h, i) => (
+              <span
+                key={i}
+                className={`flex-1 rounded-[6px] ${i === 1 ? "bg-accent" : "bg-text"}`}
+                style={{ height: h, opacity: i > 1 ? 0.1 : 1 }}
+              />
+            ))}
+          </span>
+        </motion.div>
+        <motion.div {...enter(2)} className="absolute bottom-0 left-0 flex items-center gap-2 rounded-full border border-border-card bg-card py-2 pl-2.5 pr-3.5 shadow-card">
+          <TrendingUp size={16} strokeWidth={2.2} className="text-accent" />
+          <span className="t-caption font-medium text-text">{t("Netflix sobe {v} em {m}", { v: `R$ ${money(5)}`, m: monthName(1) })}</span>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function CardStack({ done, onAccept }: { done: number; onAccept: () => void }) {
   const [exitDir, setExitDir] = useState(1);
   const left = CARDS.slice(done);
+  const finished = done >= CARDS.length;
 
   const accept = (d: number) => {
-    if (done + 1 >= CARDS.length) window.setTimeout(onDone, 260);
+    if (finished) return;
     setExitDir(d);
-    setDone((n) => n + 1);
+    onAccept();
   };
 
   return (
@@ -271,14 +367,17 @@ function CardStack({ onDone }: { onDone: () => void }) {
       <h1 tabIndex={-1} className="t-title-lg text-text outline-none">
         {t("Antes de começar")}
       </h1>
-      <div className="relative mt-2 h-[340px]">
+      <div className="relative mt-2 min-h-[452px] flex-1">
         <AnimatePresence initial={false} custom={exitDir}>
           {left
             .map((c, i) => <StackCard key={c.title} card={c} depth={i} onAccept={accept} />)
             .reverse()}
         </AnimatePresence>
       </div>
-      <p className="t-caption pt-6 text-text-2">{t("Toque em Entendi ou arraste o card para o lado.")}</p>
+      <p className="t-caption text-center text-text-2">{t("Toque em Entendi ou arraste o card para o lado.")}</p>
+      <Button onClick={() => accept(1)} disabled={finished}>
+        {t("Entendi")}
+      </Button>
     </>
   );
 }
@@ -288,18 +387,23 @@ const cardVariants: Variants = {
   fade: { opacity: 0, transition: { duration: 0.1 } },
 };
 
+const TONE: Record<ArtRow["tone"], string> = {
+  ok: "bg-[color-mix(in_srgb,var(--status-ok)_22%,transparent)] text-text",
+  no: "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-danger",
+  neutral: "bg-subtle text-text",
+};
+
 function StackCard({ card, depth, onAccept }: { card: (typeof CARDS)[number]; depth: number; onAccept: (dir: number) => void }) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-240, 240], [-12, 12]);
   const reduce = useReducedMotion();
   const top = depth === 0;
   const Icon = card.icon;
-  const fling = (d: number) => onAccept(d);
 
   return (
     <motion.div
-      className="absolute inset-x-0 top-0 flex flex-col gap-3 rounded-xl border border-border-card bg-card p-4 shadow-card"
-      style={{ x, rotate, zIndex: 10 - depth, touchAction: "pan-y" }}
+      className="absolute inset-x-0 bottom-7 top-0 flex flex-col gap-3 rounded-xl border border-border-card bg-card p-4 shadow-card"
+      style={{ x, rotate, zIndex: 10 - depth, touchAction: "pan-y", transformOrigin: "50% 100%" }}
       initial={{ scale: 0.9, y: 24, opacity: 0 }}
       animate={{ scale: 1 - depth * 0.05, y: depth * 14, opacity: depth > 2 ? 0 : 1 }}
       variants={cardVariants}
@@ -308,19 +412,32 @@ function StackCard({ card, depth, onAccept }: { card: (typeof CARDS)[number]; de
       drag={top ? "x" : false}
       dragSnapToOrigin={false}
       onDragEnd={(_, info) => {
-        if (Math.abs(info.offset.x) > 110 || Math.abs(info.velocity.x) > 700) fling(info.offset.x < 0 ? -1 : 1);
+        if (Math.abs(info.offset.x) > 110 || Math.abs(info.velocity.x) > 700) onAccept(info.offset.x < 0 ? -1 : 1);
         else animate(x, 0, { type: "spring", stiffness: 500, damping: 34 });
       }}
       aria-hidden={!top}
     >
-      <div aria-hidden="true" className="flex h-32 items-center justify-center rounded-lg bg-subtle text-text">
-        <Icon size={40} strokeWidth={1.5} />
+      <div className="flex flex-col items-center gap-2.5 rounded-lg bg-subtle px-3.5 pb-[18px] pt-5">
+        <Icon size={40} strokeWidth={1.5} aria-hidden="true" className="mb-1 text-text" />
+        <ul className="flex w-full flex-col gap-2">
+          {card.rows.map((r) => {
+            const RowIcon = r.icon;
+            return (
+              <li key={r.title} className="flex items-center gap-2.5 rounded-md bg-card px-3 py-2.5">
+                <span aria-hidden="true" className={`flex size-7 shrink-0 items-center justify-center rounded-full ${TONE[r.tone]}`}>
+                  <RowIcon size={16} strokeWidth={2.4} />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="t-strong text-[14px] leading-[18px] text-text">{t(r.title)}</span>
+                  <span className="t-caption text-text-2">{t(r.note)}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
       <h2 className="t-title-md text-text">{t(card.title)}</h2>
       <p className="t-body text-text-2">{t(card.body)}</p>
-      <Button tabIndex={top ? 0 : -1} onClick={() => fling(1)}>
-        {t("Entendi")}
-      </Button>
     </motion.div>
   );
 }
