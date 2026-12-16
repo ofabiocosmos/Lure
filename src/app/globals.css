@@ -25,6 +25,8 @@
   --brand: #111111;
   --on-brand: #ffffff;
   --glass-edge: rgb(255 255 255 / 0.7);
+  /* Cores por categoria nas Estatísticas (paleta categórica validada, uma por categoria, sempre na mesma ordem). */
+  --cat-1: #257de0; --cat-2: #f47230; --cat-3: #00b894; --cat-4: #f2a600; --cat-5: #ee7fac; --cat-6: #008a17; --cat-7: #6a4ce2;
   color-scheme: light;
 }
 
@@ -50,6 +52,7 @@
   --brand: #111111;
   --on-brand: #ffffff;
   --glass-edge: rgb(255 255 255 / 0.18);
+  --cat-1: #338ced; --cat-2: #e76624; --cat-3: #00a888; --cat-4: #d28e05; --cat-5: #e24d8b; --cat-6: #0aac23; --cat-7: #9887ef;
   color-scheme: dark;
 }
 

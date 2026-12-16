@@ -32,12 +32,12 @@ export function GiantTotal({ value }: { value: number }) {
   }, [value, reduce, mv]);
 
   const text = money(Math.round(shown * 100) / 100);
-  // Encolhe com valores longos para não estourar o card (ex.: 1.234,56).
-  const size = money(value).length > 8 ? "text-[52px] leading-[56px]" : money(value).length > 6 ? "text-[64px] leading-[68px]" : "text-[80px] leading-[84px]";
+  // Encolhe com valores longos para não estourar o card (ex.: 12.345,67).
+  const size = money(value).length > 8 ? "text-[44px] leading-[52px]" : "text-[56px] leading-[62px]";
   return (
-    <p className="flex items-baseline gap-1.5 text-text">
-      <span className="text-[26px] font-semibold leading-none">R$</span>
-      <span aria-hidden="true" className={`font-bold tabular-nums tracking-[-0.04em] ${size}`}>
+    <p className="flex items-baseline gap-1 text-text">
+      <span className="text-[20px] font-semibold leading-none text-text-2">R$</span>
+      <span aria-hidden="true" className={`font-semibold tabular-nums tracking-[-0.03em] ${size}`}>
         {text}
       </span>
       <span className="sr-only">{money(value)}</span>
@@ -58,12 +58,12 @@ export function SpendStrip({ subs }: { subs: Subscription[] }) {
   if (!items.length || total <= 0) return null;
   const legend = items.map(({ s, v }) => `${s.name} ${money(v)}`).join(" · ");
   return (
-    <div className="flex flex-col gap-2 pt-2">
-      <div className="flex h-3 w-full gap-[3px]" role="img" aria-label={`Gastos por serviço: ${legend}`}>
+    <div className="flex flex-col gap-1.5 pt-2">
+      <div className="flex h-1.5 w-full gap-[2px]" role="img" aria-label={`Gastos por serviço: ${legend}`}>
         {items.map(({ s, v }) => (
           <motion.span
             key={s.id}
-            className="h-full min-w-1.5 rounded-[4px]"
+            className="h-full min-w-1 rounded-[3px]"
             style={{ backgroundColor: serviceColor(s.serviceId) }}
             initial={{ flexGrow: prev[s.id] ?? 0 }}
             animate={{ flexGrow: v / total }}

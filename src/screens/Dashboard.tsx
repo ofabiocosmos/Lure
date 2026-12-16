@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { ChartPie, Pencil } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { BudgetSheet } from "@/components/ui/BudgetSheet";
@@ -59,14 +59,16 @@ export function Dashboard() {
               <Divider />
             </div>
             <BudgetBar used={total} budget={state.budget} />
-            <button
-              type="button"
-              onClick={() => setSheet(true)}
-              className="t-strong mt-3 inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-full bg-subtle px-4 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100"
-            >
-              <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
-              Ajustar orçamento
-            </button>
+            <div className="mt-3 flex gap-2">
+              <button type="button" onClick={() => setSheet(true)} aria-label="Ajustar orçamento" className="t-strong inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-subtle px-3 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100">
+                <Pencil size={16} strokeWidth={1.75} aria-hidden="true" />
+                Ajustar
+              </button>
+              <button type="button" onClick={() => go("/estatisticas")} className="t-strong inline-flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-subtle px-3 text-text transition-transform duration-150 active:scale-[0.97] motion-reduce:active:scale-100">
+                <ChartPie size={16} strokeWidth={1.75} aria-hidden="true" />
+                Estatísticas
+              </button>
+            </div>
           </>
         )}
       </Card>

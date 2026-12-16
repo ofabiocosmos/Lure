@@ -14,6 +14,7 @@ import { Dashboard } from "./Dashboard";
 import { DeviceApps } from "./DeviceApps";
 import { Detail } from "./Detail";
 import { Settings } from "./Settings";
+import { Statistics } from "./Statistics";
 import { SubscriptionForm } from "./SubscriptionForm";
 import { Subscriptions } from "./Subscriptions";
 import { Welcome } from "./Welcome";
@@ -28,6 +29,7 @@ function resolve(path: string) {
   if (path === "/novidades") return <News />;
   if (path === "/ajustes") return <Settings />;
   if (path === "/avisos") return <Notices />;
+  if (path === "/estatisticas") return <Statistics />;
   if (path === "/adicionar") return <Catalog />;
   if (path === "/adicionar/celular") return <DeviceApps />;
   if ((m = path.match(/^\/adicionar\/fila\/(\d+)\/([^/]+)$/))) {
