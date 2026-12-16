@@ -1,6 +1,6 @@
 import { LOGOS } from "@/lib/logos";
 
-export type LogoSize = 32 | 40 | 56 | 64;
+export type LogoSize = 32 | 40 | 56 | 64 | 84;
 
 /** Tile com o glyph do serviço. Decorativo: o nome sempre aparece ao lado. Sem glyph → iniciais. */
 export function Logo({ logo, name, size = 40 }: { logo: string | null; name: string; size?: LogoSize }) {
@@ -27,11 +27,25 @@ export function Logo({ logo, name, size = 40 }: { logo: string | null; name: str
       style={{ width: size, height: size, background: glyph?.bg }}
     >
       {glyph ? (
-        <svg width={w} height={h} viewBox={glyph.viewBox}>
-          {glyph.paths.map((p, i) => (
-            <path key={i} d={p.d} fill={p.fill} opacity={p.opacity} />
-          ))}
-        </svg>
+        glyph.markup ? (
+          // Conteúdo fixo de lib/logos.ts (arquivos SVG conferidos), não vem do usuário do app.
+          <svg width={w} height={h} viewBox={glyph.viewBox} dangerouslySetInnerHTML={{ __html: glyph.markup }} />
+        ) : (
+          <svg width={w} height={h} viewBox={glyph.viewBox}>
+            {glyph.paths.map((p, i) => (
+              <path
+                key={i}
+                d={p.d}
+                fill={p.fill ?? "none"}
+                stroke={p.stroke}
+                strokeWidth={p.strokeWidth}
+                strokeLinecap={p.stroke ? "round" : undefined}
+                strokeLinejoin={p.stroke ? "round" : undefined}
+                opacity={p.opacity}
+              />
+            ))}
+          </svg>
+        )
       ) : (
         <span className={`font-semibold text-[#111111] ${size >= 56 ? "text-[22px]" : size === 40 ? "text-[14px]" : "text-[12px]"}`}>
           {initials}

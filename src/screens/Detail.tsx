@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlanOption } from "@/components/ui/blocks";
 import { Logo } from "@/components/ui/Logo";
 import { Button, Card, Divider, IconButton } from "@/components/ui/primitives";
-import { getService, money, monthlyValue, parseDate, planName, relative, shortDate } from "@/lib/data";
+import { brl, getService, inTrial, money, monthlyValue, parseDate, planName, relative, shortDate, trialProgress } from "@/lib/data";
 import { useRouter, useStore } from "@/lib/store";
 import { Screen, TopBar } from "./shared";
 
@@ -30,6 +30,19 @@ export function Detail({ id }: { id: string }) {
   const next = parseDate(sub.nextDate);
   const current = monthlyValue(sub);
   const plans = svc ? [...svc.plans].sort((a, b) => a.price - b.price) : [];
+  const trial = inTrial(sub) ? trialProgress(sub) : null;
+  const per = sub.cycle === "anual" ? "ano" : "mês";
+  const rows: [string, string][] = trial
+    ? [
+        ["Fim do teste", `${shortDate(next)} · ${relative(next)}`],
+        ["Depois do teste", `${brl(sub.price)} / ${per}`],
+        ["Aviso", sub.reminder && state.reminders ? "2 dias antes do fim" : "Desligado"],
+      ]
+    : [
+        ["Próxima cobrança", `${shortDate(next)} · ${relative(next)}`],
+        ["Ciclo", sub.cycle === "anual" ? "Anual" : "Mensal"],
+        ["Lembrete", sub.reminder && state.reminders ? "1 dia antes" : "Desligado"],
+      ];
 
   return (
     <>
@@ -43,25 +56,45 @@ export function Detail({ id }: { id: string }) {
             <p className="t-caption text-text-2">
               {sub.category}
               {plan ? ` · plano ${plan}` : ""}
+              {trial ? " · teste grátis" : ""}
             </p>
           </div>
         </div>
 
         <Card className="flex flex-col gap-1 p-5">
-          <span className="t-caps text-text-2">Você paga</span>
+          <span className="t-caps text-text-2">{trial ? "Hoje você paga" : "Você paga"}</span>
           <p className="flex items-baseline gap-2">
-            <span className="t-number-lg text-text">{money(sub.price)}</span>
-            <span className="t-caption text-text-2">reais / {sub.cycle === "anual" ? "ano" : "mês"}</span>
+            <span className="t-number-lg text-text">{money(trial ? 0 : sub.price)}</span>
+            <span className="t-caption text-text-2">{trial ? "reais · teste grátis" : `reais / ${per}`}</span>
           </p>
+          {trial && (
+            <div className="flex flex-col gap-2 pt-2">
+              <div
+                role="progressbar"
+                aria-label="Andamento do teste grátis"
+                aria-valuemin={1}
+                aria-valuemax={trial.total}
+                aria-valuenow={trial.day}
+                aria-valuetext={`Dia ${trial.day} de ${trial.total}`}
+                className="h-2 w-full overflow-hidden rounded-full bg-divider"
+              >
+                <motion.div
+                  className="h-full origin-left rounded-full bg-action"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: trial.day / trial.total }}
+                  transition={{ type: "spring", stiffness: 200, damping: 30 }}
+                />
+              </div>
+              <span className="t-caption text-text-2">
+                Dia {trial.day} de {trial.total} · começou em {shortDate(parseDate(sub.trial!.start))}
+              </span>
+            </div>
+          )}
           <div className="py-2">
             <Divider />
           </div>
           <dl className="flex flex-col">
-            {[
-              ["Próxima cobrança", `${shortDate(next)} · ${relative(next)}`],
-              ["Ciclo", sub.cycle === "anual" ? "Anual" : "Mensal"],
-              ["Lembrete", sub.reminder && state.reminders ? "1 dia antes" : "Desligado"],
-            ].map(([k, v]) => (
+            {rows.map(([k, v]) => (
               <div key={k} className="flex items-center justify-between py-1">
                 <dt className="t-caption text-text-2">{k}</dt>
                 <dd className="t-strong text-text">{v}</dd>
@@ -117,10 +150,16 @@ function ConfirmDelete({ name, onCancel, onConfirm }: { name: string; onCancel: 
   const cancelRef = useRef<HTMLButtonElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
 
+  const cancelCb = useRef(onCancel);
   useEffect(() => {
-    cancelRef.current?.focus();
+    cancelCb.current = onCancel;
+  });
+
+  // Só ao abrir e sem rolar a tela de fundo (mesma correção da folha inferior).
+  useEffect(() => {
+    cancelRef.current?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
+      if (e.key === "Escape") cancelCb.current();
       if (e.key === "Tab" && boxRef.current) {
         const f = boxRef.current.querySelectorAll<HTMLElement>("button");
         const first = f[0], last = f[f.length - 1];
@@ -130,12 +169,12 @@ function ConfirmDelete({ name, onCancel, onConfirm }: { name: string; onCancel: 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, []);
 
   return (
-    <div className="absolute inset-0 z-30">
+    <div className="absolute inset-0 z-30 overflow-hidden">
       <motion.div
-        className="absolute inset-0 bg-black/45"
+        className="absolute inset-0 bg-scrim"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -159,7 +198,7 @@ function ConfirmDelete({ name, onCancel, onConfirm }: { name: string; onCancel: 
           <Trash2 size={24} strokeWidth={1.75} />
         </span>
         <h2 id="del-title" className="t-title-md text-text">
-          Excluir {name} do Lure?
+          Excluir {name} do Scription?
         </h2>
         <p id="del-desc" className="t-body text-text-2">
           Ela sai do total, do orçamento e do calendário. Isso não cancela a assinatura {name === "Netflix" ? "na" : "no"} {name} — para cancelar, faça no próprio serviço.

@@ -1,14 +1,15 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { BellOff, CalendarClock, ChevronLeft, Tag, TrendingUp } from "lucide-react";
+import { CalendarClock, ChevronLeft, Gift, Tag, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card, Divider, IconButton } from "@/components/ui/primitives";
 import { brl, monthlyTotal, type Notice, type NoticeKind } from "@/lib/data";
 import { useNotices, useRouter, useStore } from "@/lib/store";
+import { DiagonalArt } from "@/components/ui/details";
 import { Screen, TopBar } from "./shared";
 
-const ICON: Record<NoticeKind, LucideIcon> = { preco: TrendingUp, plano: Tag, cobranca: CalendarClock };
+const ICON: Record<NoticeKind, LucideIcon> = { preco: TrendingUp, plano: Tag, cobranca: CalendarClock, teste: Gift };
 
 /** Avisos: mudança de preço, mudança de plano e cobranças próximas. */
 export function Notices() {
@@ -41,9 +42,7 @@ export function Notices() {
 
       {list.length === 0 ? (
         <Card className="mt-2 flex flex-col items-center gap-3 px-5 py-8 text-center">
-          <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-subtle text-text">
-            <BellOff size={24} strokeWidth={1.75} />
-          </span>
+          <DiagonalArt />
           <p className="t-strong text-text">Nenhum aviso agora</p>
           <p className="t-caption text-text-2">Avisamos quando um preço ou plano mudar, ou quando uma cobrança estiver chegando.</p>
         </Card>

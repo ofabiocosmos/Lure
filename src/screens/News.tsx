@@ -1,12 +1,12 @@
 "use client";
 
-import { Newspaper } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Logo } from "@/components/ui/Logo";
 import { Button, Card, Chip } from "@/components/ui/primitives";
 import { getService, NEWS } from "@/lib/data";
 import { useRouter, useStore } from "@/lib/store";
+import { DiagonalArt } from "@/components/ui/details";
 import { Screen, Title } from "./shared";
 
 /** Novidades: notícias só dos serviços que a pessoa cadastrou. */
@@ -20,7 +20,7 @@ export function News() {
   const list = feed.filter((n) => filter === "todas" || n.serviceId === filter);
 
   return (
-    <Screen label="Novidades" withNav>
+    <Screen label="Novidades" tab>
       <Title>Novidades</Title>
       <p className="t-body -mt-1 text-text-2">Notícias dos serviços que você assina. Exemplos fictícios neste protótipo.</p>
 
@@ -86,9 +86,7 @@ export function News() {
 function Empty({ title, body, action }: { title: string; body: string; action: React.ReactNode }) {
   return (
     <Card className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-      <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-subtle text-text">
-        <Newspaper size={24} strokeWidth={1.75} />
-      </span>
+      <DiagonalArt />
       <p className="t-strong text-text">{title}</p>
       <p className="t-caption text-text-2">{body}</p>
       <div className="flex w-full flex-col">{action}</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronLeft } from "lucide-react";
+import { Bell, ChevronLeft, Gift } from "lucide-react";
 import { useState } from "react";
 import { SettingsRow } from "@/components/ui/blocks";
 import { Logo } from "@/components/ui/Logo";
@@ -21,8 +21,21 @@ import { Screen, TopBar } from "./shared";
 
 let seq = 0;
 
+/** Fila de apps marcados em "Procurar no celular": um formulário por vez. */
+export type FormQueue = { ids: string[]; index: number };
+
 /** Adicionar (com `serviceId` vindo do catálogo) e Editar (com `id`). */
-export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: string; serviceId?: string; presetName?: string }) {
+export function SubscriptionForm({
+  id,
+  serviceId: picked,
+  presetName,
+  queue,
+}: {
+  id?: string;
+  serviceId?: string;
+  presetName?: string;
+  queue?: FormQueue;
+}) {
   const { state, dispatch } = useStore();
   const { go, back } = useRouter();
   const editing = id ? state.subs.find((s) => s.id === id) : undefined;
@@ -37,6 +50,10 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
   const [nextDate, setNextDate] = useState(editing?.nextDate ?? "2026-12-18");
   const [category, setCategory] = useState<Category>(editing?.category ?? start?.category ?? "Outros");
   const [reminder, setReminder] = useState(editing?.reminder ?? true);
+  const [trialOn, setTrialOn] = useState(!!editing?.trial);
+  const [trialStart, setTrialStart] = useState(editing?.trial?.start ?? "2026-12-15");
+  const [trialEnd, setTrialEnd] = useState(editing?.trial?.end ?? "2026-12-22");
+  const trialDays = trialOn && trialStart && trialEnd ? Math.round((Date.parse(trialEnd) - Date.parse(trialStart)) / 86_400_000) : 0;
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const svc = getService(serviceId);
@@ -66,7 +83,9 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
     const value = parseMoney(price);
     if (value === null || value <= 0) e.price = "Informe o valor da cobrança, por exemplo 44,90.";
     if (!svc && !name.trim()) e.name = "Informe o nome do serviço.";
-    if (!nextDate) e.date = "Escolha a data da próxima cobrança.";
+    if (!trialOn && !nextDate) e.date = "Escolha a data da próxima cobrança.";
+    if (trialOn && !trialStart) e.trialStart = "Escolha quando o teste começou.";
+    if (trialOn && (!trialEnd || trialDays <= 0)) e.trialEnd = "O fim do teste precisa ser depois do início.";
     setErrors(e);
     if (Object.keys(e).length) return;
 
@@ -77,16 +96,20 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
       planId: svc ? planId : null,
       price: value!,
       cycle,
-      nextDate,
+      // No teste grátis, a primeira cobrança é no dia em que o teste acaba.
+      nextDate: trialOn ? trialEnd : nextDate,
       category,
       reminder,
+      trial: trialOn ? { start: trialStart, end: trialEnd } : undefined,
     };
     if (editing) {
       dispatch({ type: "update", sub });
       back(`/inscricao/${sub.id}`);
     } else {
       dispatch({ type: "add", sub });
-      go("/painel", "back");
+      const next = queue && queue.index + 1 < queue.ids.length ? queue.index + 1 : null;
+      if (queue && next !== null) go(`/adicionar/fila/${next}/${queue.ids.join(",")}`);
+      else go("/painel", "back");
     }
   }
 
@@ -98,10 +121,18 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
             icon={ChevronLeft}
             label="Voltar"
             variant="ghost"
-            onClick={() => back(editing ? `/inscricao/${editing.id}` : "/adicionar")}
+            onClick={() => back(editing ? `/inscricao/${editing.id}` : queue ? "/adicionar/celular" : "/adicionar")}
           />
         }
         title={editing ? `Editar ${editing.name}` : "Nova inscrição"}
+        right={
+          queue && queue.ids.length > 1 ? (
+            <span className="t-caption flex size-12 items-center justify-center text-text-2">
+              <span className="sr-only">Serviço </span>
+              {queue.index + 1} de {queue.ids.length}
+            </span>
+          ) : undefined
+        }
       />
 
       <form
@@ -130,14 +161,16 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
                 <span className="t-strong truncate text-text">{svc?.name ?? "Outro serviço"}</span>
                 <span className="t-caption text-text-2">{svc?.category ?? "Fora da lista"}</span>
               </span>
-              <button
-                type="button"
-                onClick={() => back("/adicionar")}
-                aria-label="Trocar serviço"
-                className="t-strong h-11 cursor-pointer rounded-full px-3 text-text"
-              >
-                Trocar
-              </button>
+              {!queue && (
+                <button
+                  type="button"
+                  onClick={() => back("/adicionar")}
+                  aria-label="Trocar serviço"
+                  className="t-strong h-11 cursor-pointer rounded-full px-3 text-text"
+                >
+                  Trocar
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -166,15 +199,53 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
           />
         )}
 
+        <SettingsRow
+          icon={Gift}
+          title="Teste grátis"
+          value={trialOn ? "Não cobra até o fim do teste" : "Desligado"}
+          trailing={<Toggle checked={trialOn} onChange={setTrialOn} label="Teste grátis" />}
+        />
+
+        {trialOn && (
+          <>
+            <TextField
+              label="Início do teste"
+              type="date"
+              value={trialStart}
+              onChange={(e) => setTrialStart(e.target.value)}
+              error={errors.trialStart}
+              hint="Quando você começou a usar."
+            />
+            <TextField
+              label="Fim do teste"
+              type="date"
+              value={trialEnd}
+              onChange={(e) => setTrialEnd(e.target.value)}
+              error={errors.trialEnd}
+              hint={
+                trialDays > 0
+                  ? `${trialDays} ${trialDays === 1 ? "dia" : "dias"} de teste. A primeira cobrança é nesse dia.`
+                  : "A primeira cobrança é nesse dia."
+              }
+            />
+          </>
+        )}
+
         <TextField
-          label="Valor"
+          label={trialOn ? "Valor depois do teste" : "Valor"}
           prefix="R$"
           inputMode="decimal"
           placeholder="0,00"
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           error={errors.price}
-          hint={svc ? "Quanto você paga por ciclo. Edite se for diferente." : "Quanto você paga por ciclo."}
+          hint={
+            trialOn
+              ? "Não entra no total do mês até o teste acabar."
+              : svc
+                ? "Quanto você paga por ciclo. Edite se for diferente."
+                : "Quanto você paga por ciclo."
+          }
         />
 
         <Segmented
@@ -187,14 +258,16 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
           ]}
         />
 
-        <TextField
-          label="Próxima cobrança"
-          type="date"
-          value={nextDate}
-          onChange={(e) => setNextDate(e.target.value)}
-          error={errors.date}
-          hint="Usada no Calendário e nos lembretes."
-        />
+        {!trialOn && (
+          <TextField
+            label="Próxima cobrança"
+            type="date"
+            value={nextDate}
+            onChange={(e) => setNextDate(e.target.value)}
+            error={errors.date}
+            hint="Usada no Calendário e nos lembretes."
+          />
+        )}
 
         <SelectField
           label="Categoria"
@@ -209,12 +282,14 @@ export function SubscriptionForm({ id, serviceId: picked, presetName }: { id?: s
 
         <SettingsRow
           icon={Bell}
-          title="Lembrete de cobrança"
-          value="1 dia antes"
-          trailing={<Toggle checked={reminder} onChange={setReminder} label="Lembrete de cobrança" />}
+          title={trialOn ? "Aviso antes do fim do teste" : "Lembrete de cobrança"}
+          value={trialOn ? "2 dias antes" : "1 dia antes"}
+          trailing={<Toggle checked={reminder} onChange={setReminder} label={trialOn ? "Aviso antes do fim do teste" : "Lembrete de cobrança"} />}
         />
 
-        <Button type="submit">{editing ? "Salvar alterações" : "Salvar inscrição"}</Button>
+        <Button type="submit">
+          {editing ? "Salvar alterações" : queue && queue.index + 1 < queue.ids.length ? "Salvar e ir para o próximo" : "Salvar inscrição"}
+        </Button>
       </form>
     </Screen>
   );

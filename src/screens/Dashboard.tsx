@@ -1,23 +1,24 @@
 "use client";
 
-import { Bell, List, Pencil, Plus } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { BudgetSheet } from "@/components/ui/BudgetSheet";
+import { DiagonalArt, GiantTotal, SpendStrip } from "@/components/ui/details";
 import { BudgetBar, StatCard, SubscriptionRow } from "@/components/ui/blocks";
-import { Logo } from "@/components/ui/Logo";
-import { Button, Card, Divider, IconButton } from "@/components/ui/primitives";
-import { daysUntil, getService, money, MONTHS, monthlyTotal, parseDate, planName, relative, shortDate, TODAY, upcoming } from "@/lib/data";
-import { useNotices, useRouter, useStore } from "@/lib/store";
+import { Button, Card, Divider } from "@/components/ui/primitives";
+import { brl, daysUntil, getService, inTrial, trialBadge, money, MONTHS, monthlyTotal, parseDate, planName, relative, shortDate, TODAY, upcoming } from "@/lib/data";
+import { useRouter, useStore } from "@/lib/store";
 import { Screen } from "./shared";
 
 export function Dashboard() {
   const { state, dispatch } = useStore();
   const { go } = useRouter();
-  const { unread } = useNotices();
   const [sheet, setSheet] = useState(false);
   const subs = upcoming(state.subs);
   const total = monthlyTotal(state.subs);
+  const paid = state.subs.filter((s) => !inTrial(s));
+  const trials = upcoming(state.subs.filter(inTrial));
   const month = `${MONTHS[TODAY.getMonth()][0].toUpperCase()}${MONTHS[TODAY.getMonth()].slice(1)} ${TODAY.getFullYear()}`;
   const next = subs[0];
   const week = subs.filter((s) => {
@@ -28,44 +29,32 @@ export function Dashboard() {
 
   return (
     <>
-    <Screen label="Painel" withNav>
-      <div className="flex items-center justify-between">
+    <Screen label="Painel" tab>
+      <div className="flex items-center">
         <h1 tabIndex={-1} className="t-strong flex h-12 items-center rounded-full border border-border-card bg-card px-5 text-text shadow-card outline-none">
           {month}
         </h1>
-        <div className="flex items-center gap-2">
-          <span className="relative">
-            <IconButton
-              icon={Bell}
-              label={unread ? `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}` : "Avisos"}
-              onClick={() => go("/avisos")}
-            />
-            {unread > 0 && (
-              <span
-                aria-hidden="true"
-                className="t-nav pointer-events-none absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-on-action ring-2 ring-[var(--app)]"
-              >
-                {unread}
-              </span>
-            )}
-          </span>
-          <IconButton icon={Plus} label="Adicionar inscrição" variant="action" onClick={() => go("/adicionar", "up")} />
-        </div>
       </div>
 
       <Card className="flex flex-col gap-1 p-5" aria-label="Total mensal">
         <span className="t-caps text-text-2">Total mensal</span>
-        <span className="t-display text-text">{money(total)}</span>
+        <GiantTotal value={total} />
         <span className="t-caption text-text-2">
-          reais · {subs.length ? `${subs.length} ${subs.length === 1 ? "inscrição ativa" : "inscrições ativas"}` : "nenhuma inscrição ainda"}
+          {paid.length ? `${paid.length} ${paid.length === 1 ? "inscrição ativa" : "inscrições ativas"}` : subs.length ? "nada pago ainda" : "nenhuma inscrição ainda"}
         </span>
+        {trials.length > 0 && (
+          // Testes grátis ficam fora do total até acabarem; aqui mostra quanto passam a custar e quando.
+          <button
+            type="button"
+            onClick={() => go(`/inscricao/${trials[0].id}`)}
+            className="t-strong -mx-1 min-h-11 cursor-pointer self-start rounded-sm px-1 text-left text-text"
+          >
+            + {trials.length} {trials.length === 1 ? "teste grátis · vira" : "testes grátis · o primeiro vira"} {brl(trials[0].price)} em {shortDate(parseDate(trials[0].nextDate))}
+          </button>
+        )}
         {subs.length > 0 && (
           <>
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {state.subs.map((s) => (
-                <Logo key={s.id} logo={getService(s.serviceId)?.logo ?? null} name={s.name} size={32} />
-              ))}
-            </div>
+            <SpendStrip subs={paid} />
             <div className="py-3">
               <Divider />
             </div>
@@ -84,9 +73,7 @@ export function Dashboard() {
 
       {subs.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 px-5 py-8 text-center">
-          <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-subtle text-text">
-            <List size={24} strokeWidth={1.75} />
-          </span>
+          <DiagonalArt />
           <p className="t-strong text-text">Nenhuma inscrição ainda</p>
           <p className="t-caption text-text-2">Adicione sua primeira assinatura para ver o total do mês, o orçamento e as próximas cobranças.</p>
           <Button className="w-full" onClick={() => go("/adicionar", "up")}>
@@ -119,6 +106,7 @@ export function Dashboard() {
                 name={s.name}
                 meta={[planName(s), shortDate(parseDate(s.nextDate)), relative(parseDate(s.nextDate))].filter(Boolean).join(" · ")}
                 price={s.price}
+                badge={trialBadge(s)}
                 onClick={() => go(`/inscricao/${s.id}`)}
               />
             ))}

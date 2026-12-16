@@ -42,7 +42,7 @@ export function Calendar() {
   const selDate = new Date(ym.y, ym.m, selected);
 
   return (
-    <Screen label="Calendário" withNav>
+    <Screen label="Calendário" tab>
       <Title>Calendário</Title>
 
       <div className="flex items-center justify-between">
@@ -84,7 +84,10 @@ export function Calendar() {
                 {n > 0 && (
                   <span
                     aria-hidden="true"
-                    className={`absolute bottom-1.5 size-[5px] rounded-full ${sel ? "bg-on-action" : past ? "bg-text-2" : "bg-text"}`}
+                    // A cobrar: ponto cheio. Já cobrada: anel vazio (a diferença não depende só da cor).
+                    className={`absolute bottom-1 size-1.5 rounded-full ${
+                      past ? `border-[1.5px] ${sel ? "border-on-action" : "border-text-2"}` : sel ? "bg-on-action" : "bg-text"
+                    }`}
                   />
                 )}
               </button>
@@ -95,10 +98,10 @@ export function Calendar() {
 
       <div className="flex gap-4 pt-1" aria-hidden="true">
         <span className="t-caption flex items-center gap-1.5 text-text-2">
-          <span className="size-1.5 rounded-full bg-text" /> Cobrança
+          <span className="size-1.5 rounded-full bg-text" /> A cobrar
         </span>
         <span className="t-caption flex items-center gap-1.5 text-text-2">
-          <span className="size-1.5 rounded-full bg-text-2" /> Já cobrada
+          <span className="size-1.5 rounded-full border-[1.5px] border-text-2" /> Já cobrada
         </span>
       </div>
 

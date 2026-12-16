@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Lure — suas assinaturas num só lugar",
-  description: "Protótipo do Lure: acompanhe streaming, IA, academia e outros serviços sem dados bancários.",
+  title: "Scription — suas assinaturas num só lugar",
+  description: "Protótipo do Scription: acompanhe streaming, IA, academia e outros serviços sem dados bancários.",
 };
 
 export const viewport: Viewport = {

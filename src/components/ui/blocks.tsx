@@ -10,25 +10,29 @@ export function SubscriptionRow({
   name,
   meta,
   price,
+  badge,
   onClick,
 }: {
   logo: string | null;
   name: string;
   meta: string;
   price: number;
+  /** Etiqueta curta embaixo do nome, por exemplo "Teste grátis · termina em 2 dias". */
+  badge?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${name}, ${meta}, R$ ${money(price)}`}
+      aria-label={`${name}, ${meta}${badge ? `, ${badge}` : ""}, R$ ${money(price)}`}
       className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-md py-3 text-left transition-opacity duration-150 active:opacity-60"
     >
       <Logo logo={logo} name={name} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="t-strong truncate text-text">{name}</span>
         <span className="t-caption truncate text-text-2">{meta}</span>
+        {badge && <span className="t-caption mt-1 self-start whitespace-nowrap rounded-full bg-subtle px-2 py-0.5 text-text">{badge}</span>}
       </span>
       <span className="t-number text-text">{money(price)}</span>
       <ChevronRight size={24} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-text-2" />

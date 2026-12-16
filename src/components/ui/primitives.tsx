@@ -1,7 +1,7 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useId } from "react";
 
 const press = "transition-transform duration-150 ease-out active:scale-[0.97] motion-reduce:active:scale-100";
@@ -213,5 +213,24 @@ export function SelectField({
         </p>
       )}
     </div>
+  );
+}
+
+/** Caixa de seleção nativa (24px) com marca. O rótulo clicável fica com quem usa. */
+export function Checkbox({ className = "", ...rest }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
+  return (
+    <span className={`relative flex size-6 shrink-0 ${className}`}>
+      <input
+        type="checkbox"
+        className="peer absolute inset-0 cursor-pointer appearance-none rounded-[6px] border-2 border-text-2 checked:border-action checked:bg-action"
+        {...rest}
+      />
+      <Check
+        size={16}
+        strokeWidth={2.5}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1 top-1 text-on-action opacity-0 peer-checked:opacity-100"
+      />
+    </span>
   );
 }

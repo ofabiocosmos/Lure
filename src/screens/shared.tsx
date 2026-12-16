@@ -3,7 +3,18 @@
 import { useEffect, useRef } from "react";
 
 /** Área rolável de uma tela. Move o foco para o título ao entrar (leitores de tela). */
-export function Screen({ children, withNav = false, label }: { children: React.ReactNode; withNav?: boolean; label: string }) {
+/** `tab`: tela de aba (header fixo em cima e barra embaixo). `withNav`: só reserva espaço embaixo. */
+export function Screen({
+  children,
+  withNav = false,
+  tab = false,
+  label,
+}: {
+  children: React.ReactNode;
+  withNav?: boolean;
+  tab?: boolean;
+  label: string;
+}) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const h = ref.current?.querySelector<HTMLElement>("h1");
@@ -13,7 +24,7 @@ export function Screen({ children, withNav = false, label }: { children: React.R
     <main
       ref={ref}
       aria-label={label}
-      className={`no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain px-4 pt-[60px] ${withNav ? "pb-28" : "pb-10"}`}
+      className={`no-scrollbar absolute inset-0 overflow-y-auto overscroll-contain px-4 ${tab ? "pt-[120px]" : "pt-[60px]"} ${withNav || tab ? "pb-28" : "pb-10"}`}
     >
       <div className="flex flex-col gap-3">{children}</div>
     </main>

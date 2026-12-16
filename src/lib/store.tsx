@@ -20,6 +20,8 @@ type Action =
   | { type: "add"; sub: Subscription }
   | { type: "update"; sub: Subscription }
   | { type: "remove"; id: string }
+  /** Desfazer a exclusão: volta para a mesma posição. */
+  | { type: "restore"; sub: Subscription; index: number }
   | { type: "reminders"; on: boolean }
   | { type: "alert"; key: keyof State["alerts"]; on: boolean }
   | { type: "seen"; ids: string[] }
@@ -34,6 +36,12 @@ function reducer(s: State, a: Action): State {
       return { ...s, subs: s.subs.map((x) => (x.id === a.sub.id ? a.sub : x)) };
     case "remove":
       return { ...s, subs: s.subs.filter((x) => x.id !== a.id) };
+    case "restore": {
+      if (s.subs.some((x) => x.id === a.sub.id)) return s;
+      const subs = [...s.subs];
+      subs.splice(Math.min(a.index, subs.length), 0, a.sub);
+      return { ...s, subs };
+    }
     case "reminders":
       return { ...s, reminders: a.on };
     case "alert":
@@ -66,6 +74,9 @@ export function useStore() {
   if (!ctx) throw new Error("useStore fora do StoreProvider");
   return ctx;
 }
+
+/** Marca que o onboarding já foi feito (só neste navegador): depois disso o app abre no Painel. */
+export const ONBOARDED_KEY = "scription:onboarded";
 
 /* ---------- navegação por hash (#/painel, #/inscricao/netflix ...) ---------- */
 

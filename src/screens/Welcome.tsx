@@ -1,41 +1,61 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { Check, ChevronLeft, Info, Newspaper, ShieldCheck, Trash2 } from "lucide-react";
+import { ChevronLeft, Info, Newspaper, ShieldCheck, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { Button, Card, IconButton } from "@/components/ui/primitives";
-import { useRouter } from "@/lib/store";
+import { Mark } from "@/components/ui/Mark";
+import { Button, Card, Checkbox, IconButton } from "@/components/ui/primitives";
+import { ONBOARDED_KEY, useRouter } from "@/lib/store";
 
-/* Colagem diagonal do passo 1 (decorativa). */
-const COLLAGE: [string, string][] = [
-  ["netflix", "Netflix"], ["spotify", "Spotify"], ["max", "Max"], ["chatgpt", "ChatGPT"], ["applemusic", "Apple Music"],
-  ["icloud", "iCloud+"], ["disney", "Disney+"], ["claude", "Claude"], ["crunchyroll", "Crunchyroll"], ["smartfit", "Smart Fit"],
-  ["deezer", "Deezer"], ["appletv", "Apple TV+"], ["youtubemusic", "YouTube Music"],
+/* Colagem diagonal do passo 1 (decorativa): 25 marcas diferentes, nenhuma repetida. */
+const COLLAGE: [string, string][][] = [
+  [["tidal", "Tidal"], ["netflix", "Netflix"], ["spotify", "Spotify"], ["disney", "Disney+"], ["chatgpt", "ChatGPT"]],
+  [["crunchyroll", "Crunchyroll"], ["applemusic", "Apple Music"], ["max", "HBO Max"], ["claude", "Claude"], ["xbox", "Xbox"]],
+  [["notion", "Notion"], ["playstation", "PlayStation"], ["appletv", "Apple TV+"], ["smartfit", "Smart Fit"], ["deezer", "Deezer"]],
+  [["icloud", "iCloud+"], ["duolingo", "Duolingo"], ["dropbox", "Dropbox"], ["youtubemusic", "YouTube Music"], ["ifood", "iFood"]],
+  [["perplexity", "Perplexity"], ["primevideo", "Prime Video"], ["paramountplus", "Paramount+"], ["globoplay", "Globoplay"], ["midjourney", "Midjourney"]],
 ];
 
 function Collage() {
-  const rows = Array.from({ length: 5 }, (_, r) => Array.from({ length: 7 }, (_, k) => COLLAGE[(r * 7 + k) % COLLAGE.length]));
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[400px] overflow-hidden">
-      <div className="absolute -left-[150px] -top-5 flex rotate-[-14deg] flex-col gap-4">
-        {rows.map((row, r) => (
-          <div key={r} className="flex gap-4" style={{ marginLeft: r % 2 ? 40 : 0 }}>
+      {/* Centro da grade em (195, 190), girada 14° como no Figma. */}
+      <div className="absolute left-1/2 top-[190px] flex -translate-x-1/2 -translate-y-1/2 rotate-[-14deg] flex-col gap-[18px]">
+        {COLLAGE.map((row, r) => (
+          <div
+            key={r}
+            className="flex gap-[18px]"
+            style={{
+              paddingLeft: r % 2 ? 52 : 0,
+              paddingRight: r % 2 ? 0 : 52,
+            }}
+          >
             {row.map(([k, n], i) => (
               <motion.span
-                key={i}
+                key={k}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", stiffness: 300, damping: 24, delay: 0.04 * (r + i) }}
+                transition={{
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 24,
+                  delay: 0.03 * (r + i),
+                }}
               >
-                <Logo logo={k} name={n} size={64} />
+                <Logo logo={k} name={n} size={84} />
               </motion.span>
             ))}
           </div>
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-40" style={{ background: "linear-gradient(to bottom, transparent, var(--app) 85%)" }} />
+      <div
+        className="absolute inset-x-0 bottom-0 h-40"
+        style={{
+          background: "linear-gradient(to bottom, transparent, var(--app) 85%)",
+        }}
+      />
     </div>
   );
 }
@@ -97,7 +117,11 @@ export function Welcome() {
           key={step}
           custom={dir}
           initial={{ opacity: 0, x: 32 * dir }}
-          animate={{ opacity: 1, x: 0, transition: { type: "spring", stiffness: 420, damping: 40 } }}
+          animate={{
+            opacity: 1,
+            x: 0,
+            transition: { type: "spring", stiffness: 420, damping: 40 },
+          }}
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           className="relative flex min-h-full flex-col gap-3 px-4 pb-10 pt-[60px]"
         >
@@ -105,7 +129,10 @@ export function Welcome() {
             <>
               <Collage />
               <div className="h-[316px]" aria-hidden="true" />
-              <span className="t-title-md relative text-text">Lure</span>
+              <span className="t-title-md relative flex items-center gap-2.5 text-text">
+                <Mark size={28} />
+                Scription
+              </span>
               <h1 tabIndex={-1} className="t-title-lg relative text-text outline-none">
                 Todas as suas assinaturas num só lugar
               </h1>
@@ -123,13 +150,25 @@ export function Welcome() {
               {step === 1 ? (
                 <>
                   <h1 tabIndex={-1} className="t-title-lg text-text outline-none">
-                    Como o Lure funciona
+                    Como o Scription funciona
                   </h1>
                   <Card as="div" className="px-5 py-2">
                     <ol>
-                      <Item num="1" title="Escolha seus serviços" body="Toque em + e escolha o app na lista. O plano já vem com o valor de referência." />
-                      <Item num="2" title="Acompanhe os gastos" body="O Painel mostra o total do mês e o seu orçamento. O Calendário, quando cada cobrança vence." />
-                      <Item num="3" title="Receba avisos" body="Saiba quando um preço muda, um plano é alterado ou uma cobrança está chegando." />
+                      <Item
+                        num="1"
+                        title="Escolha seus serviços"
+                        body="Toque em + e escolha o app na lista. O plano já vem com o valor de referência."
+                      />
+                      <Item
+                        num="2"
+                        title="Acompanhe os gastos"
+                        body="O Painel mostra o total do mês e o seu orçamento. O Calendário, quando cada cobrança vence."
+                      />
+                      <Item
+                        num="3"
+                        title="Receba avisos"
+                        body="Saiba quando um preço muda, um plano é alterado ou uma cobrança está chegando."
+                      />
                     </ol>
                   </Card>
                 </>
@@ -140,9 +179,13 @@ export function Welcome() {
                   </h1>
                   <Card as="div" className="px-5 py-2">
                     <ul>
-                      <Item icon={ShieldCheck} title="Sem dados bancários" body="O Lure não pede nem acessa conta, cartão ou banco." />
+                      <Item icon={ShieldCheck} title="Sem dados bancários" body="O Scription não pede nem acessa conta, cartão ou banco." />
                       <Item icon={Info} title="Só o que você digita" body="Serviço, plano, valor, data da cobrança e categoria." />
-                      <Item icon={Newspaper} title="Notícias e avisos" body="A lista dos seus serviços serve só para escolher as notícias e avisos que você vê." />
+                      <Item
+                        icon={Newspaper}
+                        title="Notícias e avisos"
+                        body="A lista dos seus serviços serve só para escolher as notícias e avisos que você vê."
+                      />
                       <Item icon={Trash2} title="Você no controle" body="Edite ou exclua qualquer inscrição quando quiser." />
                     </ul>
                   </Card>
@@ -160,29 +203,21 @@ export function Welcome() {
               htmlFor={checkId}
               className="flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-border-card bg-card px-4 py-3"
             >
-              <span className="relative flex size-6 shrink-0">
-                <input
-                  id={checkId}
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(e) => setAgreed(e.target.checked)}
-                  className="peer absolute inset-0 cursor-pointer appearance-none rounded-[6px] border-2 border-text-2 checked:border-action checked:bg-action"
-                />
-                <Check
-                  size={16}
-                  strokeWidth={2.5}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1 top-1 text-on-action opacity-0 peer-checked:opacity-100"
-                />
-              </span>
-              <span className="t-body text-text">Li e entendi como o Lure usa meus dados.</span>
+              <Checkbox id={checkId} checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+              <span className="t-body text-text">Li e entendi como o Scription usa meus dados.</span>
             </label>
           )}
 
           {step < 2 ? (
             <Button onClick={() => to(step + 1)}>Continuar</Button>
           ) : (
-            <Button disabled={!agreed} onClick={() => go("/painel")}>
+            <Button
+              disabled={!agreed}
+              onClick={() => {
+                window.localStorage.setItem(ONBOARDED_KEY, "1");
+                go("/painel");
+              }}
+            >
               Começar
             </Button>
           )}

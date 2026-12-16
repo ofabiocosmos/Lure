@@ -17,7 +17,7 @@ export function Settings() {
 
   return (
     <>
-      <Screen label="Ajustes" withNav>
+      <Screen label="Ajustes" tab>
         <Title>Ajustes</Title>
 
         <Card className="mt-1 px-4 py-1">

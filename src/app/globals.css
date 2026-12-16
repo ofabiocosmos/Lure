@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Tokens do Figma (Lure · Névoa). Modo claro é o padrão; [data-theme="dark"] troca os valores. */
+/* Tokens do Scription (direção Névoa, gerados com o PrismSystem). Modo claro é o padrão; [data-theme="dark"] troca os valores. */
 :root,
 [data-theme="light"] {
   --app: #ececec;
@@ -19,6 +19,12 @@
   --status-warn: #ffcc00;
   --status-over: #ff3b30;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.05);
+  /* PrismSystem: borda forte (3:1 em cima do card), fundo dos overlays, marca e vidro */
+  --border-strong: #7a7a7a;
+  --scrim: rgb(0 0 0 / 0.45);
+  --brand: #111111;
+  --on-brand: #ffffff;
+  --glass-edge: rgb(255 255 255 / 0.7);
   color-scheme: light;
 }
 
@@ -39,6 +45,11 @@
   --status-warn: #ffd60a;
   --status-over: #ff453a;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.25);
+  --border-strong: #7e7e7e;
+  --scrim: rgb(0 0 0 / 0.6);
+  --brand: #111111;
+  --on-brand: #ffffff;
+  --glass-edge: rgb(255 255 255 / 0.18);
   color-scheme: dark;
 }
 
@@ -58,6 +69,10 @@
   --color-status-ok: var(--status-ok);
   --color-status-warn: var(--status-warn);
   --color-status-over: var(--status-over);
+  --color-border-strong: var(--border-strong);
+  --color-scrim: var(--scrim);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 24px;
