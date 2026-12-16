@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Logo } from "@/components/ui/Logo";
@@ -7,6 +8,7 @@ import { Button, Card, Chip } from "@/components/ui/primitives";
 import { getService, NEWS } from "@/lib/data";
 import { useRouter, useStore } from "@/lib/store";
 import { DiagonalArt } from "@/components/ui/details";
+import { t } from "@/lib/i18n";
 import { Screen, Title } from "./shared";
 
 /** Novidades: notícias só dos serviços que a pessoa cadastrou. */
@@ -20,27 +22,27 @@ export function News() {
   const list = feed.filter((n) => filter === "todas" || n.serviceId === filter);
 
   return (
-    <Screen label="Novidades" tab>
-      <Title>Novidades</Title>
-      <p className="t-body -mt-1 text-text-2">Notícias dos serviços que você assina. Exemplos fictícios neste protótipo.</p>
+    <Screen label={t("Novidades")} tab>
+      <Title>{t("Novidades")}</Title>
+      <p className="t-body -mt-1 text-text-2">{t("Notícias dos serviços que você assina.")}</p>
 
       {!state.alerts.news ? (
         <Empty
-          title="Notícias desligadas"
-          body="Você desligou as notícias dos seus serviços em Ajustes."
-          action={<Button variant="secondary" onClick={() => go("/ajustes", "tab")}>Abrir Ajustes</Button>}
+          title={t("Notícias desligadas")}
+          body={t("Você desligou as notícias dos seus serviços em Ajustes.")}
+          action={<Button variant="secondary" onClick={() => go("/ajustes", "tab")}>{t("Abrir Ajustes")}</Button>}
         />
       ) : feed.length === 0 ? (
         <Empty
-          title="Nada por aqui ainda"
-          body="Adicione suas assinaturas para ver as notícias de cada serviço."
-          action={<Button onClick={() => go("/adicionar", "up")}>Adicionar inscrição</Button>}
+          title={t("Nada por aqui ainda")}
+          body={t("Adicione suas assinaturas para ver as notícias de cada serviço.")}
+          action={<Button onClick={() => go("/adicionar", "up")}>{t("Adicionar inscrição")}</Button>}
         />
       ) : (
         <>
-          <div role="group" aria-label="Filtrar por serviço" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+          <div role="group" aria-label={t("Filtrar por serviço")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
             <Chip selected={filter === "todas"} onClick={() => setFilter("todas")} className="shrink-0">
-              Todas
+              {t("Todas")}
             </Chip>
             {services.map((id) => (
               <Chip key={id} selected={filter === id} onClick={() => setFilter(id)} className="shrink-0">
@@ -59,20 +61,26 @@ export function News() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.04, type: "spring", stiffness: 380, damping: 34 }}
                 >
-                  <Card as="div" className="flex flex-col gap-3 p-5">
-                    <article className="flex flex-col gap-3">
-                      <div className="flex items-center gap-3">
-                        <Logo logo={svc?.logo ?? null} name={svc?.name ?? ""} size={40} />
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <span className="t-strong text-text">{svc?.name}</span>
-                          <span className="t-caption text-text-2">{n.when}</span>
-                        </div>
-                        <span className="t-nav shrink-0 rounded-full bg-subtle px-2 py-0.5 text-text">{n.tag}</span>
-                      </div>
-                      <h2 className="t-title-md text-text">{n.title}</h2>
-                      <p className="t-body text-text-2">{n.body}</p>
-                    </article>
-                  </Card>
+                  <button
+                    type="button"
+                    onClick={() => go(`/novidades/${n.id}`)}
+                    className="flex w-full cursor-pointer flex-col gap-3 rounded-lg border border-border-card bg-card p-5 text-left shadow-card transition-transform duration-150 active:scale-[0.985] motion-reduce:active:scale-100"
+                  >
+                    <span className="flex w-full items-center gap-3">
+                      <Logo logo={svc?.logo ?? null} name={svc?.name ?? ""} size={40} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="t-strong text-text">{svc?.name}</span>
+                        <span className="t-caption text-text-2">{t(n.when)}</span>
+                      </span>
+                      <span className="t-nav shrink-0 rounded-full bg-subtle px-2 py-0.5 text-text">{t(n.tag)}</span>
+                    </span>
+                    <span className="t-title-md text-text">{t(n.title)}</span>
+                    <span className="t-body text-text-2">{t(n.body)}</span>
+                    <span className="t-strong inline-flex items-center gap-1 text-text">
+                      {t("Ler notícia completa")}
+                      <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                  </button>
                 </motion.li>
               );
             })}

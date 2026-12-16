@@ -4,11 +4,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { SubscriptionRow } from "@/components/ui/blocks";
 import { Card, IconButton } from "@/components/ui/primitives";
-import { chargeDayInMonth, getService, money, MONTHS, planName, relative, TODAY, WEEKDAYS } from "@/lib/data";
+import { cap, chargeDayInMonth, getService, longDate, money, monthName, myPrice, planName, relative, TODAY, weekdayLetters, weekdayName } from "@/lib/data";
+import { plural, t } from "@/lib/i18n";
 import { useRouter, useStore } from "@/lib/store";
 import { Screen, Title } from "./shared";
-
-const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function Calendar() {
   const { state } = useStore();
@@ -42,26 +41,26 @@ export function Calendar() {
   const selDate = new Date(ym.y, ym.m, selected);
 
   return (
-    <Screen label="Calendário" tab>
-      <Title>Calendário</Title>
+    <Screen label={t("Calendário")} tab>
+      <Title>{t("Calendário")}</Title>
 
       <div className="flex items-center justify-between">
-        <IconButton icon={ChevronLeft} label="Mês anterior" variant="ghost" onClick={() => move(-1)} />
+        <IconButton icon={ChevronLeft} label={t("Mês anterior")} variant="ghost" onClick={() => move(-1)} />
         <h2 className="t-strong text-text" aria-live="polite">
-          {cap(MONTHS[ym.m])} {ym.y}
+          {cap(monthName(ym.m))} {ym.y}
         </h2>
-        <IconButton icon={ChevronRight} label="Próximo mês" variant="ghost" onClick={() => move(1)} />
+        <IconButton icon={ChevronRight} label={t("Próximo mês")} variant="ghost" onClick={() => move(1)} />
       </div>
 
       <Card className="px-2 py-3">
         <div className="grid grid-cols-7 justify-items-center" aria-hidden="true">
-          {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
+          {weekdayLetters().map((d, i) => (
             <span key={i} className="t-caps flex h-6 items-center text-text-2">
               {d}
             </span>
           ))}
         </div>
-        <div role="grid" aria-label={`${cap(MONTHS[ym.m])} de ${ym.y}`} className="grid grid-cols-7 justify-items-center gap-y-1">
+        <div role="grid" aria-label={t("{m} de {y}", { m: cap(monthName(ym.m)), y: ym.y })} className="grid grid-cols-7 justify-items-center gap-y-1">
           {cells.map((d, i) => {
             if (!d) return <span key={i} className="size-11" aria-hidden="true" />;
             const n = charges.get(d)?.length ?? 0;
@@ -75,7 +74,7 @@ export function Calendar() {
                 onClick={() => setSelected(d)}
                 aria-pressed={sel}
                 aria-current={today ? "date" : undefined}
-                aria-label={`${d} de ${MONTHS[ym.m]}${today ? ", hoje" : ""}${n ? `, ${n} ${n === 1 ? "cobrança" : "cobranças"}${past ? " já feita" : ""}` : ""}`}
+                aria-label={`${longDate(new Date(ym.y, ym.m, d))}${today ? `, ${t("hoje")}` : ""}${n ? `, ${plural(n, "1 cobrança", "{n} cobranças")}${past ? ` ${t("já feita")}` : ""}` : ""}`}
                 className={`t-number relative flex size-11 cursor-pointer flex-col items-center justify-center rounded-full transition-colors duration-150 ${
                   sel ? "bg-action text-on-action" : today ? "text-text ring-[1.5px] ring-text ring-inset" : n && past ? "text-text-2" : "text-text"
                 }`}
@@ -98,22 +97,22 @@ export function Calendar() {
 
       <div className="flex gap-4 pt-1" aria-hidden="true">
         <span className="t-caption flex items-center gap-1.5 text-text-2">
-          <span className="size-1.5 rounded-full bg-text" /> A cobrar
+          <span className="size-1.5 rounded-full bg-text" /> {t("A cobrar")}
         </span>
         <span className="t-caption flex items-center gap-1.5 text-text-2">
-          <span className="size-1.5 rounded-full border-[1.5px] border-text-2" /> Já cobrada
+          <span className="size-1.5 rounded-full border-[1.5px] border-text-2" /> {t("Já cobrada")}
         </span>
       </div>
 
       <div className="flex items-baseline justify-between pt-2" aria-live="polite">
         <h2 className="t-strong text-text">
-          {WEEKDAYS[selDate.getDay()]}, {selected} de {MONTHS[ym.m]}
+          {weekdayName(selDate.getDay())}, {longDate(selDate)}
         </h2>
-        {daySubs.length > 0 && <span className="t-number text-text-2">{money(daySubs.reduce((t, s) => t + s.price, 0))}</span>}
+        {daySubs.length > 0 && <span className="t-number text-text-2">{money(daySubs.reduce((tot, s) => tot + myPrice(s), 0))}</span>}
       </div>
 
       {daySubs.length === 0 ? (
-        <p className="t-caption text-text-2">Nenhuma cobrança neste dia.</p>
+        <p className="t-caption text-text-2">{t("Nenhuma cobrança neste dia.")}</p>
       ) : (
         <Card className="px-4 py-1">
           {daySubs.map((s) => (
@@ -122,7 +121,7 @@ export function Calendar() {
               logo={getService(s.serviceId)?.logo ?? null}
               name={s.name}
               meta={[planName(s), isThisMonth ? relative(selDate) : null].filter(Boolean).join(" · ")}
-              price={s.price}
+              price={myPrice(s)}
               onClick={() => go(`/inscricao/${s.id}`)}
             />
           ))}

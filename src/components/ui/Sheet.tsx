@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "@/components/ui/primitives";
+import { t } from "@/lib/i18n";
 
 /**
  * Folha inferior modal: fundo escurecido, título, botão Fechar, Esc e foco preso dentro.
@@ -86,7 +87,7 @@ export function Sheet({
           <h2 id={titleId} className="t-title-md text-text">
             {title}
           </h2>
-          <IconButton icon={X} label="Fechar" variant="ghost" onClick={onClose} />
+          <IconButton icon={X} label={t("Fechar")} variant="ghost" onClick={onClose} />
         </div>
         {description && (
           <p id={descId} className="t-body -mt-2 text-text-2">

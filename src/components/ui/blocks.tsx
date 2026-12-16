@@ -4,6 +4,7 @@ import { Check, ChevronRight, TrendingDown, type LucideIcon } from "lucide-react
 import { motion } from "motion/react";
 import { Logo } from "./Logo";
 import { brl, budgetLevel, money } from "@/lib/data";
+import { t } from "@/lib/i18n";
 
 export function SubscriptionRow({
   logo,
@@ -46,16 +47,16 @@ export function BudgetBar({ used, budget }: { used: number; budget: number }) {
   const level = budgetLevel(used, budget);
   const pct = budget > 0 ? Math.round((used / budget) * 100) : 0;
   const status =
-    level === "over" ? `${brl(used - budget)} acima do orçamento` : `${pct}% usado · ${brl(budget - used)} livres`;
+    level === "over" ? t("{v} acima do orçamento", { v: brl(used - budget) }) : t("{p}% usado · {v} livres", { p: pct, v: brl(budget - used) });
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <span className="t-caps text-text-2">Orçamento</span>
+        <span className="t-caps text-text-2">{t("Orçamento")}</span>
         <span className="t-number text-text">{brl(budget)}</span>
       </div>
       <div
         role="progressbar"
-        aria-label="Uso do orçamento mensal"
+        aria-label={t("Uso do orçamento mensal")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.min(pct, 100)}
@@ -98,19 +99,19 @@ export function PlanOption({ name, price, isCurrent, delta }: { name: string; pr
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="t-strong text-text">
           {name}
-          {isCurrent && <span className="sr-only"> (seu plano)</span>}
+          {isCurrent && <span className="sr-only"> {t("(seu plano)")}</span>}
         </span>
         <span className={`t-caption flex items-center gap-1 ${isCurrent ? "text-text" : "text-text-2"}`}>
           {isCurrent ? (
             <>
-              <Check size={16} strokeWidth={1.75} aria-hidden="true" /> Seu plano
+              <Check size={16} strokeWidth={1.75} aria-hidden="true" /> {t("Seu plano")}
             </>
           ) : delta < 0 ? (
             <>
-              <TrendingDown size={16} strokeWidth={1.75} aria-hidden="true" className="text-text" /> Economize {brl(-delta)}/mês
+              <TrendingDown size={16} strokeWidth={1.75} aria-hidden="true" className="text-text" /> {t("Economize {v}/mês", { v: brl(-delta) })}
             </>
           ) : (
-            <>+ {brl(delta)}/mês</>
+            <>{t("+ {v}/mês", { v: brl(delta) })}</>
           )}
         </span>
       </div>

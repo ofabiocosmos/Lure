@@ -1,4 +1,6 @@
-// Dados do protótipo. Preços de planos são fictícios (valores de referência).
+import { getLang, plural, t } from "./i18n";
+
+// Dados do protótipo.
 
 export type Category = "Streaming" | "Música" | "IA" | "Academia" | "Produtividade" | "Jogos" | "Outros";
 export const CATEGORIES: Category[] = ["Streaming", "Música", "IA", "Academia", "Produtividade", "Jogos", "Outros"];
@@ -15,7 +17,7 @@ export type Service = {
   plans: Plan[];
 };
 
-/** Catálogo da tela "Escolher serviço". Preços fictícios, só como referência no protótipo. */
+/** Catálogo da tela "Escolher serviço". */
 export const SERVICES: Service[] = [
   { id: "netflix", name: "Netflix", logo: "netflix", category: "Streaming", plans: [{ id: "ads", name: "Padrão com anúncios", price: 20.9 }, { id: "padrao", name: "Padrão", price: 44.9 }, { id: "premium", name: "Premium", price: 59.9 }] },
   { id: "primevideo", name: "Prime Video", logo: "primevideo", category: "Streaming", plans: [{ id: "padrao", name: "Padrão", price: 19.9 }, { id: "sem-anuncios", name: "Sem anúncios", price: 29.9 }] },
@@ -94,13 +96,38 @@ export type Subscription = {
   reminder: boolean;
   /** Teste grátis: do início até o fim (AAAA-MM-DD). No fim vem a primeira cobrança (= nextDate). */
   trial?: { start: string; end: string };
+  /** Nome do plano quando a pessoa escolhe "Outro" na lista de planos. */
+  planLabel?: string;
+  /** Quantos dias antes da cobrança chega o lembrete (padrão: 1). */
+  reminderDays?: number;
+  /** Pagamento dividido. A primeira pessoa é sempre você. */
+  split?: Split;
 };
+
+export type SplitPerson = { id: string; name: string; share: number; paid: boolean };
+export type Split = { mode: "igual" | "diferente"; people: SplitPerson[] };
+
+/** Divide o valor em partes iguais, sem perder centavos: a diferença fica com as últimas pessoas. */
+export function equalShares(price: number, n: number) {
+  const cents = Math.round(price * 100);
+  const base = Math.floor(cents / n);
+  const rest = cents - base * n;
+  return Array.from({ length: n }, (_, i) => (base + (i >= n - rest ? 1 : 0)) / 100);
+}
+
+/** Quanto você paga: a sua parte, se o pagamento for dividido. */
+export const myPrice = (s: Subscription) => (s.split ? s.split.people[0].share : s.price);
+
+export const PLAN_OTHER = "__outro";
 
 // "Hoje" fixo do protótipo, igual ao Figma.
 export const TODAY = new Date(2026, 11, 15);
 
 export const INITIAL_SUBSCRIPTIONS: Subscription[] = [
-  { id: "netflix", serviceId: "netflix", name: "Netflix", planId: "padrao", price: 44.9, cycle: "mensal", nextDate: "2026-12-18", category: "Streaming", reminder: true },
+  {
+    id: "netflix", serviceId: "netflix", name: "Netflix", planId: "padrao", price: 44.9, cycle: "mensal", nextDate: "2026-12-18", category: "Streaming", reminder: true,
+    split: { mode: "igual", people: [{ id: "eu", name: "Você", share: 14.96, paid: true }, { id: "p1", name: "Ana", share: 14.97, paid: true }, { id: "p2", name: "Bruno", share: 14.97, paid: false }] },
+  },
   { id: "spotify", serviceId: "spotify", name: "Spotify", planId: "individual", price: 21.9, cycle: "mensal", nextDate: "2026-12-20", category: "Música", reminder: true },
   { id: "icloud", serviceId: "icloud", name: "iCloud+", planId: "200gb", price: 14.9, cycle: "mensal", nextDate: "2026-12-22", category: "Produtividade", reminder: true },
   { id: "smartfit", serviceId: "smartfit", name: "Smart Fit", planId: "black", price: 129.9, cycle: "mensal", nextDate: "2027-01-05", category: "Academia", reminder: true },
@@ -122,9 +149,28 @@ export function parseMoney(s: string): number | null {
   return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
 }
 
-const MONTHS_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-export const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-export const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MONTH_NAMES = {
+  pt: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"],
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  es: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+};
+const MONTH_SHORT = {
+  pt: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
+};
+const WEEKDAY_NAMES = {
+  pt: ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"],
+  en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  es: ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"],
+};
+const WEEKDAY_LETTERS = { pt: ["D", "S", "T", "Q", "Q", "S", "S"], en: ["S", "M", "T", "W", "T", "F", "S"], es: ["D", "L", "M", "X", "J", "V", "S"] };
+
+export const monthName = (m: number) => MONTH_NAMES[getLang()][m];
+export const monthShort = (m: number) => MONTH_SHORT[getLang()][m];
+export const weekdayName = (d: number) => WEEKDAY_NAMES[getLang()][d];
+export const weekdayLetters = () => WEEKDAY_LETTERS[getLang()];
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function parseDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -133,22 +179,26 @@ export function parseDate(iso: string) {
 export function toISO(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-export const shortDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")} ${MONTHS_SHORT[d.getMonth()]}`;
+export const shortDate = (d: Date) =>
+  getLang() === "en" ? `${monthShort(d.getMonth())} ${String(d.getDate()).padStart(2, "0")}` : `${String(d.getDate()).padStart(2, "0")} ${monthShort(d.getMonth())}`;
+/** Dia e mês por extenso: "18 de dezembro", "December 18". */
+export const longDate = (d: Date) => t("{d} de {m}", { d: d.getDate(), m: monthName(d.getMonth()) });
 
 const DAY = 86_400_000;
 export const daysUntil = (d: Date) => Math.round((d.getTime() - TODAY.getTime()) / DAY);
 
 export function relative(d: Date) {
   const n = daysUntil(d);
-  if (n === 0) return "hoje";
-  if (n === 1) return "amanhã";
-  if (n > 1) return `em ${n} dias`;
-  return n === -1 ? "ontem" : `há ${-n} dias`;
+  if (n === 0) return t("hoje");
+  if (n === 1) return t("amanhã");
+  if (n > 1) return t("em {n} dias", { n });
+  return n === -1 ? t("ontem") : t("há {n} dias", { n: -n });
 }
 
 /* ---------- regras ---------- */
 
-export const monthlyValue = (s: Subscription) => (s.cycle === "anual" ? s.price / 12 : s.price);
+/** Peso no mês (a sua parte, se dividido). Anual vira 1/12. */
+export const monthlyValue = (s: Subscription) => (s.cycle === "anual" ? myPrice(s) / 12 : myPrice(s));
 
 /** Ainda no teste grátis: não paga nada até o dia do fim. */
 export const inTrial = (s: Subscription) => !!s.trial && daysUntil(parseDate(s.trial.end)) > 0;
@@ -167,7 +217,7 @@ export function trialProgress(s: Subscription) {
 export function trialBadge(s: Subscription) {
   if (!inTrial(s)) return undefined;
   const left = daysUntil(parseDate(s.trial!.end));
-  return `Teste · termina ${left === 1 ? "amanhã" : `em ${left} dias`}`;
+  return left === 1 ? t("Teste · termina amanhã") : t("Teste · termina em {n} dias", { n: left });
 }
 
 /** Total do mês: só o que já é pago. Testes grátis ficam fora até acabarem. */
@@ -175,9 +225,14 @@ export const monthlyTotal = (subs: Subscription[]) =>
   Math.round(subs.filter((s) => !inTrial(s)).reduce((t, s) => t + monthlyValue(s), 0) * 100) / 100;
 
 export function planName(s: Subscription) {
+  if (s.planId === PLAN_OTHER) return s.planLabel || t("Outro");
   const svc = getService(s.serviceId);
-  return svc?.plans.find((p) => p.id === s.planId)?.name ?? null;
+  const n = svc?.plans.find((p) => p.id === s.planId)?.name;
+  return n ? t(n) : null;
 }
+
+/** "1 dia antes", "3 dias antes", "No dia". */
+export const reminderText = (days: number) => (days === 0 ? t("No dia") : plural(days, "1 dia antes", "{n} dias antes"));
 
 export type BudgetLevel = "ok" | "warn" | "over";
 export function budgetLevel(used: number, budget: number): BudgetLevel {
@@ -202,21 +257,31 @@ export function upcoming(subs: Subscription[]) {
   return [...subs].sort((a, b) => parseDate(a.nextDate).getTime() - parseDate(b.nextDate).getTime());
 }
 
-/* ---------- Novidades e Avisos (exemplos fictícios do protótipo) ---------- */
+/* ---------- Novidades e Avisos ---------- */
 
 export type NewsTag = "Preço" | "Plano" | "Novo recurso" | "Catálogo";
-export type NewsItem = { id: string; serviceId: string; tag: NewsTag; when: string; title: string; body: string };
+/** A fonte aponta para a página oficial do serviço. Os textos passam por t() na tela. */
+export type NewsItem = {
+  id: string;
+  serviceId: string;
+  tag: NewsTag;
+  when: string;
+  title: string;
+  body: string;
+  content: string[];
+  source: { name: string; url: string };
+};
 
 /** O feed mostra só as notícias dos serviços que a pessoa cadastrou. */
 export const NEWS: NewsItem[] = [
-  { id: "n-netflix-preco", serviceId: "netflix", tag: "Preço", when: "Hoje", title: "Netflix anuncia reajuste no plano Padrão", body: "O valor passa de R$ 44,90 para R$ 49,90 a partir de fevereiro. Seu plano está entre os afetados." },
-  { id: "n-chatgpt", serviceId: "chatgpt", tag: "Novo recurso", when: "Ontem", title: "Plus ganha mais mensagens por dia", body: "Assinantes do Plus passam a ter um limite diário maior, sem custo extra." },
-  { id: "n-spotify-duo", serviceId: "spotify", tag: "Plano", when: "12 dez", title: "Plano Duo deixa de ser vendido", body: "Quem já assina continua com o plano. O seu, Individual, não muda." },
-  { id: "n-smartfit", serviceId: "smartfit", tag: "Novo recurso", when: "10 dez", title: "Plano Black inclui aulas coletivas novas", body: "As unidades participantes ganham horários extras de aulas, sem mudança de preço." },
-  { id: "n-claude", serviceId: "claude", tag: "Novo recurso", when: "8 dez", title: "Claude Pro amplia o limite de uso", body: "Assinantes do Pro passam a ter mais uso por sessão, no mesmo valor." },
-  { id: "n-icloud", serviceId: "icloud", tag: "Plano", when: "5 dez", title: "iCloud+ muda o nome de um plano", body: "O plano de 200 GB continua com o mesmo espaço e o mesmo preço." },
-  { id: "n-disney", serviceId: "disney", tag: "Catálogo", when: "3 dez", title: "Disney+ estreia séries em dezembro", body: "Cinco séries novas entram no catálogo até o fim do mês." },
-  { id: "n-max", serviceId: "max", tag: "Preço", when: "1 dez", title: "HBO Max reajusta o plano Platinum", body: "O valor de referência sobe a partir de janeiro para novos assinantes." },
+  { id: "n-netflix-preco", serviceId: "netflix", tag: "Preço", when: "Hoje", title: "Netflix anuncia reajuste no plano Padrão", body: "O valor passa de R$ 44,90 para R$ 49,90 a partir de fevereiro. Seu plano está entre os afetados.", content: ["O aumento vale para quem assina o plano Padrão, com cobrança mensal. Os planos Padrão com anúncios e Premium não mudam neste reajuste.", "A nova cobrança aparece a partir da fatura de fevereiro. Até lá, o valor atual continua igual, e dá para trocar de plano ou cancelar quando quiser, sem multa.", "No Scription, o novo valor entra no total do mês assim que o reajuste começar a valer."], source: { name: "Netflix — Central de Ajuda", url: "https://help.netflix.com/pt" } },
+  { id: "n-chatgpt", serviceId: "chatgpt", tag: "Novo recurso", when: "Ontem", title: "Plus ganha mais mensagens por dia", body: "Assinantes do Plus passam a ter um limite diário maior, sem custo extra.", content: ["O limite maior vale para todos os assinantes do Plus, em qualquer aparelho. Não é preciso fazer nada para ativar.", "O preço do plano continua o mesmo, e o plano gratuito não muda."], source: { name: "OpenAI — Central de Ajuda", url: "https://help.openai.com" } },
+  { id: "n-spotify-duo", serviceId: "spotify", tag: "Plano", when: "12 dez", title: "Plano Duo deixa de ser vendido", body: "Quem já assina continua com o plano. O seu, Individual, não muda.", content: ["O plano Duo sai das opções para novas assinaturas. Quem já tem o Duo continua com ele, no mesmo preço, enquanto mantiver a assinatura ativa.", "Os planos Individual, Família e Universitário continuam disponíveis, sem mudança de preço."], source: { name: "Spotify — Suporte", url: "https://support.spotify.com/br-pt/" } },
+  { id: "n-smartfit", serviceId: "smartfit", tag: "Novo recurso", when: "10 dez", title: "Plano Black inclui aulas coletivas novas", body: "As unidades participantes ganham horários extras de aulas, sem mudança de preço.", content: ["As aulas novas entram na grade das unidades participantes ao longo do mês. A lista de horários fica no app da academia.", "O valor do plano Black continua o mesmo, e as aulas já existentes não mudam."], source: { name: "Smart Fit — site oficial", url: "https://www.smartfit.com.br" } },
+  { id: "n-claude", serviceId: "claude", tag: "Novo recurso", when: "8 dez", title: "Claude Pro amplia o limite de uso", body: "Assinantes do Pro passam a ter mais uso por sessão, no mesmo valor.", content: ["O limite maior vale para conversas no site, no app e no computador. Não é preciso fazer nada para ativar.", "O plano Pro mantém o mesmo valor, e o plano gratuito não muda."], source: { name: "Anthropic — Central de Ajuda", url: "https://support.anthropic.com" } },
+  { id: "n-icloud", serviceId: "icloud", tag: "Plano", when: "5 dez", title: "iCloud+ muda o nome de um plano", body: "O plano de 200 GB continua com o mesmo espaço e o mesmo preço.", content: ["Só o nome do plano muda. O espaço de 200 GB, o compartilhamento com a família e o preço continuam iguais.", "Não é preciso fazer nada: a troca aparece sozinha nos ajustes do aparelho."], source: { name: "Apple — Suporte do iCloud", url: "https://support.apple.com/pt-br/icloud" } },
+  { id: "n-disney", serviceId: "disney", tag: "Catálogo", when: "3 dez", title: "Disney+ estreia séries em dezembro", body: "Cinco séries novas entram no catálogo até o fim do mês.", content: ["As estreias entram no catálogo ao longo de dezembro, com episódios novos toda semana.", "Elas estão incluídas em todos os planos, sem custo extra."], source: { name: "Disney+ — Central de Ajuda", url: "https://help.disneyplus.com" } },
+  { id: "n-max", serviceId: "max", tag: "Preço", when: "1 dez", title: "HBO Max reajusta o plano Platinum", body: "O valor de referência sobe a partir de janeiro para novos assinantes.", content: ["O novo valor vale para quem assinar a partir de janeiro. Quem já assina o Platinum será avisado antes de qualquer mudança na própria cobrança.", "Os outros planos não mudam neste reajuste."], source: { name: "HBO Max — Central de Ajuda", url: "https://help.hbomax.com" } },
 ];
 
 export type NoticeKind = "preco" | "plano" | "cobranca" | "teste";
@@ -256,16 +321,16 @@ export function noticesFor(
             kind: "teste",
             subId: s.id,
             serviceId: s.serviceId,
-            title: `Teste do ${s.name} termina ${relative(d)}`,
-            body: `Se não cancelar, a primeira cobrança é de ${brl(s.price)} em ${shortDate(d)}.`,
-            when: "Hoje",
+            title: t("Teste do {name} termina {when}", { name: s.name, when: relative(d) }),
+            body: t("Se não cancelar, a primeira cobrança é de {v} em {d}.", { v: brl(myPrice(s)), d: shortDate(d) }),
+            when: t("Hoje"),
             read: false,
           };
         })
     : [];
   const charges: Notice[] = prefs.reminders
     ? upcoming(subs)
-        .filter((s) => s.reminder && !inTrial(s) && daysUntil(parseDate(s.nextDate)) >= 0 && daysUntil(parseDate(s.nextDate)) <= 3)
+        .filter((s) => s.reminder && !inTrial(s) && daysUntil(parseDate(s.nextDate)) >= 0 && daysUntil(parseDate(s.nextDate)) <= Math.max(1, s.reminderDays ?? 1))
         .map((s) => {
           const d = parseDate(s.nextDate);
           return {
@@ -273,12 +338,63 @@ export function noticesFor(
             kind: "cobranca",
             subId: s.id,
             serviceId: s.serviceId,
-            title: `${s.name} cobra ${relative(d)}`,
-            body: `${brl(s.price)} em ${shortDate(d)}.`,
-            when: "Hoje",
+            title: t("{name} cobra {when}", { name: s.name, when: relative(d) }),
+            body: t("{v} em {d}.", { v: brl(myPrice(s)), d: shortDate(d) }),
+            when: t("Hoje"),
             read: false,
           };
         })
     : [];
-  return [...fixed.filter((n) => !n.read), ...trials, ...charges, ...fixed.filter((n) => n.read)];
+  const tr = (n: Notice): Notice => ({ ...n, title: t(n.title), body: t(n.body), when: t(n.when) });
+  return [...fixed.filter((n) => !n.read).map(tr), ...trials, ...charges, ...fixed.filter((n) => n.read).map(tr)];
+}
+
+/* ---------- Insights ---------- */
+
+/** Preços anteriores de cada plano (mais antigo primeiro), para o histórico. A data é quando o valor passou a valer. */
+export const PRICE_HISTORY: Record<string, { from: string; price: number }[]> = {
+  "netflix:padrao": [{ from: "2025-02-01", price: 39.9 }, { from: "2026-02-01", price: 44.9 }, { from: "2027-02-18", price: 49.9 }],
+  "spotify:individual": [{ from: "2025-12-01", price: 19.9 }, { from: "2026-06-01", price: 21.9 }],
+  "smartfit:black": [{ from: "2025-12-01", price: 119.9 }, { from: "2026-07-01", price: 129.9 }],
+  "chatgpt:plus": [{ from: "2025-01-01", price: 119.9 }],
+  "icloud:200gb": [{ from: "2025-01-01", price: 14.9 }],
+  "claude:pro": [{ from: "2025-01-01", price: 110 }],
+};
+
+/** Inscrições que entraram neste mês (não existiam no mês passado). */
+export const NEW_THIS_MONTH = ["claude"];
+
+/** O que muda ao trocar para um plano mais barato. */
+export const PLAN_NOTE: Record<string, string> = {
+  "netflix:ads": "Mesmo catálogo, com anúncios",
+  "smartfit:smart": "Só a sua unidade",
+  "spotify:universitario": "Só para estudantes",
+  "icloud:50gb": "Menos espaço",
+  "disney:ads": "Mesmo catálogo, com anúncios",
+  "max:basico": "Com anúncios",
+};
+
+/** Valor (a sua parte) de uma inscrição numa data: considera reajustes já anunciados. */
+export function priceOn(s: Subscription, date: Date) {
+  const hist = PRICE_HISTORY[`${s.serviceId}:${s.planId}`];
+  const next = hist?.[hist.length - 1];
+  if (!next || s.cycle !== "mensal" || parseDate(next.from) <= TODAY || date < parseDate(next.from)) return myPrice(s);
+  return Math.round(myPrice(s) * (next.price / s.price) * 100) / 100;
+}
+
+/** Quanto sai em cada um dos próximos meses (cobranças no mês). Testes grátis entram depois do fim. */
+export function projection(subs: Subscription[], months = 12) {
+  return Array.from({ length: months }, (_, k) => {
+    const y = TODAY.getFullYear();
+    const m = TODAY.getMonth() + 1 + k;
+    const date = new Date(y, m, 28);
+    const month = date.getMonth();
+    const value = subs.reduce((tot, s) => {
+      if (s.trial && parseDate(s.trial.end) > new Date(y, m + 1, 0)) return tot;
+      const day = chargeDayInMonth(s, date.getFullYear(), month);
+      if (day === null) return tot;
+      return tot + priceOn(s, new Date(date.getFullYear(), month, day));
+    }, 0);
+    return { month, year: date.getFullYear(), value: Math.round(value * 100) / 100 };
+  });
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronRight, type LucideIcon, Pencil, Plus, Search, Smartphone, X } from "lucide-react";
+import { ChevronRight, ImageUp, type LucideIcon, Pencil, Plus, Search, X } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useId, useState } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { Card, Chip, IconButton } from "@/components/ui/primitives";
+import { Card, Chip, Divider, IconButton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { CATEGORIES, type Category, SERVICES, type Service } from "@/lib/data";
+import { plural, t } from "@/lib/i18n";
 import { useRouter } from "@/lib/store";
 import { Screen, TopBar } from "./shared";
 
@@ -31,52 +32,58 @@ export function Catalog() {
 
   return (
     <>
-    <Screen label="Escolher serviço" withNav>
-      <TopBar left={<IconButton icon={X} label="Fechar" variant="ghost" onClick={() => back("/painel")} />} title="Escolher serviço" />
+    <Screen label={t("Escolher serviço")} withNav>
+      <TopBar left={<IconButton icon={X} label={t("Fechar")} variant="ghost" onClick={() => back("/painel")} />} title={t("Escolher serviço")} />
 
       <div className="field flex h-[52px] items-center gap-3 rounded-full border border-divider bg-card px-4">
         <Search size={20} strokeWidth={1.75} aria-hidden="true" className="shrink-0 text-text-2" />
         <label htmlFor={searchId} className="sr-only">
-          Buscar serviço
+          {t("Buscar serviço")}
         </label>
         <input
           id={searchId}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar serviço"
+          placeholder={t("Buscar serviço")}
           autoComplete="off"
           className="t-body min-w-0 flex-1 bg-transparent text-[16px] text-text outline-none placeholder:text-text-2"
         />
       </div>
 
       {/* Linha rolável: os filtros não empurram a grade para baixo. */}
-      <div role="group" aria-label="Filtrar por categoria" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
+      <div role="group" aria-label={t("Filtrar por categoria")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
         {(["Todos", ...CATEGORIES] as const).map((c) => (
           <Chip key={c} selected={filter === c} onClick={() => setFilter(c)} className="shrink-0">
-            {c}
+            {t(c)}
           </Chip>
         ))}
       </div>
 
       <p className="sr-only" aria-live="polite">
-        {matches.length} {matches.length === 1 ? "serviço" : "serviços"}
+        {plural(matches.length, "1 serviço", "{n} serviços")}
       </p>
 
       {groups.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 px-5 py-8 text-center">
-          <p className="t-strong text-text">Nenhum serviço encontrado</p>
-          <p className="t-caption text-text-2">Confira a busca ou adicione “{query.trim()}” como outro serviço.</p>
+          <p className="t-strong text-text">{t("Nenhum serviço encontrado")}</p>
+          <p className="t-caption text-text-2">{t("Confira a busca ou adicione “{q}” como outro serviço.", { q: query.trim() })}</p>
         </Card>
       ) : (
-        groups.map(({ c, items }) => (
-          <section key={c} aria-labelledby={`cat-${c}`} className="flex flex-col gap-3 pt-2">
+        groups.map(({ c, items }, i) => (
+          <section key={c} aria-labelledby={`cat-${c}`} className="flex flex-col gap-3 pt-1">
+            {i > 0 && (
+              <div className="pb-2">
+                <Divider />
+              </div>
+            )}
             <h2 id={`cat-${c}`} className="t-caps text-text-2">
-              {c}
+              {t(c)}
             </h2>
-            <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
+            {/* Cada categoria rola para o lado; o último app fica cortado na borda para mostrar que tem mais. */}
+            <ul className="no-scrollbar -mx-4 flex snap-x snap-proximity gap-[14px] overflow-x-auto scroll-px-4 px-4 pb-1">
               {items.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="w-[74px] shrink-0 snap-start">
                   <Tile service={s} onPick={() => go(`/adicionar/${s.id}`)} />
                 </li>
               ))}
@@ -94,8 +101,8 @@ export function Catalog() {
         <OptionCard
           className="pointer-events-auto shadow-card"
           icon={Plus}
-          title="Não encontrou?"
-          body="Digite o nome ou procure no celular."
+          title={t("Não encontrou?")}
+          body={t("Envie prints da tela ou digite o nome.")}
           onClick={() => setSheet(true)}
           aria-haspopup="dialog"
         />
@@ -103,14 +110,14 @@ export function Catalog() {
 
       <AnimatePresence>
         {sheet && (
-          <Sheet title="Não encontrou?" description="Escolha como adicionar o serviço." onClose={() => setSheet(false)}>
+          <Sheet title={t("Não encontrou?")} description={t("Escolha como adicionar o serviço.")} onClose={() => setSheet(false)}>
             <div className="flex flex-col gap-3">
-              <OptionCard icon={Pencil} title="Digitar o nome" body="Preencha nome, valor e data da cobrança." onClick={other} />
+              <OptionCard icon={Pencil} title={t("Digitar o nome")} body={t("Preencha nome, valor e data da cobrança.")} onClick={other} />
               <OptionCard
-                icon={Smartphone}
-                title="Procurar no celular"
-                body="Veja os apps instalados e marque os que você assina."
-                onClick={() => go("/adicionar/celular")}
+                icon={ImageUp}
+                title={t("Enviar prints")}
+                body={t("Mande prints da fatura ou da loja de apps. A IA encontra as assinaturas.")}
+                onClick={() => go("/adicionar/prints")}
               />
             </div>
           </Sheet>

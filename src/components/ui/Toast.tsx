@@ -35,7 +35,7 @@ export function Toast({
   const toast = (
     <motion.div
       role="status"
-      className="pointer-events-auto absolute inset-x-4 bottom-[112px] flex h-14 items-center gap-3 overflow-hidden rounded-md bg-action pl-4 pr-2 text-on-action shadow-card"
+      className="pointer-events-auto absolute inset-x-4 bottom-[112px] flex h-14 items-center gap-3 overflow-hidden rounded-md bg-text pl-4 pr-2 text-app shadow-card"
       initial={{ opacity: 0, y: 24, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 16, transition: { duration: 0.15 } }}
@@ -52,7 +52,7 @@ export function Toast({
       {/* Tempo restante até o aviso sumir. */}
       <motion.span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-on-action/35"
+        className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-app/35"
         initial={{ scaleX: 1 }}
         animate={{ scaleX: 0 }}
         transition={{ duration: duration / 1000, ease: "linear" }}

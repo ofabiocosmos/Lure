@@ -2,6 +2,7 @@
 
 import { CalendarDays, LayoutGrid, List, Newspaper, SlidersHorizontal } from "lucide-react";
 import { motion } from "motion/react";
+import { t } from "@/lib/i18n";
 import { useRouter } from "@/lib/store";
 
 const ITEMS = [
@@ -17,7 +18,7 @@ export function NavBar({ active }: { active: string }) {
   const { go } = useRouter();
   return (
     <nav
-      aria-label="Principal"
+      aria-label={t("Principal")}
       // Vidro total (Glass do Figma): fundo quase transparente, desfoque forte, refração imitada com saturação
       // e brilho, e borda de luz. Sem suporte a desfoque, ou com "reduzir transparência", fica opaco.
       className="pointer-events-auto mx-4 mb-4 flex h-20 items-center justify-between rounded-xl border border-[var(--glass-edge)] bg-card px-1 py-2 supports-[backdrop-filter]:bg-card/20 supports-[backdrop-filter]:backdrop-blur-2xl supports-[backdrop-filter]:backdrop-brightness-110 supports-[backdrop-filter]:backdrop-saturate-200 [@media(prefers-reduced-transparency:reduce)]:bg-card [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none"
@@ -33,6 +34,7 @@ export function NavBar({ active }: { active: string }) {
             key={path}
             href={`#${path}`}
             aria-current={on ? "page" : undefined}
+            data-tour={path === "/inscricoes" ? "nav-inscricoes" : undefined}
             onClick={(e) => {
               e.preventDefault();
               go(path, "tab");
@@ -49,7 +51,7 @@ export function NavBar({ active }: { active: string }) {
               )}
               <Icon size={24} strokeWidth={1.75} aria-hidden="true" className={`relative ${on ? "text-text" : "text-text-2"}`} />
             </span>
-            <span className={`t-nav ${on ? "text-text" : "text-text-2"}`}>{label}</span>
+            <span className={`t-nav ${on ? "text-text" : "text-text-2"}`}>{t(label)}</span>
           </a>
         );
       })}

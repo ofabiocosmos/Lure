@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { RING_PATH } from "./Mark";
+import { t } from "@/lib/i18n";
 
 /**
  * Capa da primeira abertura: o anel se desenha, o ponto aparece e entra o nome.
@@ -31,7 +32,7 @@ export function Cover({ onDone }: { onDone: () => void }) {
       ref={btn}
       type="button"
       onClick={onDone}
-      aria-label="Scription. Toque para pular a abertura"
+      aria-label={t("Scription. Toque para pular a abertura")}
       className="absolute inset-0 z-50 flex cursor-pointer flex-col items-center justify-center bg-brand text-on-brand outline-none"
       exit={{ opacity: 0, transition: { duration: 0.35 } }}
     >
@@ -50,7 +51,7 @@ export function Cover({ onDone }: { onDone: () => void }) {
           cx={85}
           cy={35}
           r={8}
-          fill="currentColor"
+          fill="var(--accent)"
           style={{ transformBox: "fill-box", transformOrigin: "center" }}
           initial={{ scale: 0, opacity: reduce ? 1 : 0 }}
           animate={{ scale: 1, opacity: 1 }}

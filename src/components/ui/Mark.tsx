@@ -5,7 +5,7 @@ export function Mark({ size = 28, className = "" }: { size?: number; className?:
   return (
     <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" className={className}>
       <path d={RING_PATH} fill="none" stroke="currentColor" strokeWidth={13} strokeLinecap="round" />
-      <circle cx={85} cy={35} r={9} fill="currentColor" />
+      <circle cx={85} cy={35} r={9} fill="var(--accent)" />
     </svg>
   );
 }

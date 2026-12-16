@@ -3,6 +3,7 @@
 import { Bell, Plus } from "lucide-react";
 import { Mark } from "@/components/ui/Mark";
 import { IconButton } from "@/components/ui/primitives";
+import { plural, t } from "@/lib/i18n";
 import { useNotices, useRouter } from "@/lib/store";
 
 /**
@@ -26,19 +27,19 @@ export function AppHeader() {
         <span className="relative">
           <IconButton
             icon={Bell}
-            label={unread ? `Avisos, ${unread} ${unread === 1 ? "novo" : "novos"}` : "Avisos"}
+            label={unread ? plural(unread, "Avisos, 1 novo", "Avisos, {n} novos") : t("Avisos")}
             onClick={() => go("/avisos")}
           />
           {unread > 0 && (
             <span
               aria-hidden="true"
-              className="t-nav pointer-events-none absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-on-action ring-2 ring-[var(--app)]"
+              className="t-nav pointer-events-none absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-on-danger ring-2 ring-[var(--app)]"
             >
               {unread}
             </span>
           )}
         </span>
-        <IconButton icon={Plus} label="Adicionar inscrição" variant="action" onClick={() => go("/adicionar", "up")} />
+        <IconButton data-tour="add" icon={Plus} label={t("Adicionar inscrição")} variant="action" onClick={() => go("/adicionar", "up")} />
       </div>
     </header>
   );

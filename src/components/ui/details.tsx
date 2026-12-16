@@ -4,6 +4,7 @@ import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion 
 import { useEffect, useState } from "react";
 import { money, monthlyValue, serviceColor, type Subscription } from "@/lib/data";
 import { RING_PATH } from "./Mark";
+import { t } from "@/lib/i18n";
 
 // Último total e últimas proporções mostrados no Painel. A inclusão ou exclusão acontece em outra tela; ao voltar,
 // o Painel anima do valor que a pessoa viu por último até o novo.
@@ -59,7 +60,7 @@ export function SpendStrip({ subs }: { subs: Subscription[] }) {
   const legend = items.map(({ s, v }) => `${s.name} ${money(v)}`).join(" · ");
   return (
     <div className="flex flex-col gap-1.5 pt-2">
-      <div className="flex h-1.5 w-full gap-[2px]" role="img" aria-label={`Gastos por serviço: ${legend}`}>
+      <div className="flex h-1.5 w-full gap-[2px]" role="img" aria-label={t("Gastos por serviço: {l}", { l: legend })}>
         {items.map(({ s, v }) => (
           <motion.span
             key={s.id}
@@ -88,7 +89,7 @@ export function DiagonalArt() {
       <span className={`${tile} left-1/2 top-1 flex -translate-x-1/2 items-center justify-center bg-brand text-on-brand`}>
         <svg width={28} height={28} viewBox="0 0 120 120">
           <path d={RING_PATH} fill="none" stroke="currentColor" strokeWidth={13} strokeLinecap="round" />
-          <circle cx={85} cy={35} r={9} fill="currentColor" />
+          <circle cx={85} cy={35} r={9} fill="var(--accent)" />
         </svg>
       </span>
     </span>

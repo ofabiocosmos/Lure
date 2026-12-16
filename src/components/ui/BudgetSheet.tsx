@@ -6,6 +6,7 @@ import { BudgetBar } from "@/components/ui/blocks";
 import { Button, IconButton } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/Sheet";
 import { money, parseMoney } from "@/lib/data";
+import { t } from "@/lib/i18n";
 
 const STEP = 50;
 
@@ -36,12 +37,12 @@ export function BudgetSheet({
 
   function save() {
     const v = parseMoney(draft);
-    if (v === null || v <= 0) return setError("Informe um valor maior que zero, por exemplo 500,00.");
+    if (v === null || v <= 0) return setError(t("Informe um valor maior que zero, por exemplo 500,00."));
     onSave(v);
   }
 
   return (
-    <Sheet title="Orçamento mensal" description="Quanto você quer gastar por mês com assinaturas." onClose={onClose}>
+    <Sheet title={t("Orçamento mensal")} description={t("Quanto você quer gastar por mês com assinaturas.")} onClose={onClose}>
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -53,13 +54,13 @@ export function BudgetSheet({
         <div className="flex items-center justify-between gap-2">
           <IconButton
             icon={Minus}
-            label={`Diminuir R$ ${STEP}`}
+            label={t("Diminuir R$ {n}", { n: STEP })}
             onClick={() => stepBy(-1)}
             disabled={value <= STEP}
             className="disabled:opacity-40"
           />
           <label htmlFor={inputId} className="flex min-w-0 flex-1 items-baseline justify-center gap-1.5">
-            <span className="sr-only">Valor do orçamento em reais</span>
+            <span className="sr-only">{t("Valor do orçamento em reais")}</span>
             <span aria-hidden="true" className="t-strong text-text-2">
               R$
             </span>
@@ -82,7 +83,7 @@ export function BudgetSheet({
               style={{ fieldSizing: "content" } as React.CSSProperties}
             />
           </label>
-          <IconButton icon={Plus} label={`Aumentar R$ ${STEP}`} onClick={() => stepBy(1)} />
+          <IconButton icon={Plus} label={t("Aumentar R$ {n}", { n: STEP })} onClick={() => stepBy(1)} />
         </div>
         {error ? (
           <p id={`${inputId}-err`} role="alert" className="t-caption -mt-2 text-center text-danger">
@@ -90,13 +91,13 @@ export function BudgetSheet({
           </p>
         ) : (
           <p id={`${inputId}-hint`} className="t-caption -mt-2 text-center text-text-2">
-            Muda de R$ {STEP} em R$ {STEP}. Toque no valor para digitar outro.
+            {t("Muda de R$ {n} em R$ {n}. Toque no valor para digitar outro.", { n: STEP })}
           </p>
         )}
 
         <BudgetBar used={used} budget={value} />
 
-        <Button type="submit">Salvar orçamento</Button>
+        <Button type="submit">{t("Salvar orçamento")}</Button>
       </form>
     </Sheet>
   );

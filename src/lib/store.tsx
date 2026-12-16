@@ -2,6 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { INITIAL_SUBSCRIPTIONS, noticesFor, type Subscription } from "./data";
+import type { Lang } from "./i18n";
+
+export type Profile = { name: string; email: string; provider: "apple" | "google" | "email"; photo?: string };
 
 /* ---------- estado do app (em memória; o protótipo não salva nada) ---------- */
 
@@ -14,6 +17,11 @@ type State = {
   /** Avisos já vistos na tela Avisos. */
   seen: string[];
   theme: "light" | "dark";
+  lang: Lang;
+  /** Conta (login simulado). null = entrou sem conta. */
+  profile: Profile | null;
+  /** Passo do tour do Painel (0 a 3) ou null quando não está aberto. */
+  tour: number | null;
 };
 
 type Action =
@@ -26,7 +34,10 @@ type Action =
   | { type: "alert"; key: keyof State["alerts"]; on: boolean }
   | { type: "seen"; ids: string[] }
   | { type: "budget"; value: number }
-  | { type: "theme"; theme: State["theme"] };
+  | { type: "theme"; theme: State["theme"] }
+  | { type: "lang"; lang: Lang }
+  | { type: "profile"; profile: Profile | null }
+  | { type: "tour"; step: number | null };
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -52,6 +63,12 @@ function reducer(s: State, a: Action): State {
       return { ...s, budget: a.value };
     case "theme":
       return { ...s, theme: a.theme };
+    case "lang":
+      return { ...s, lang: a.lang };
+    case "profile":
+      return { ...s, profile: a.profile };
+    case "tour":
+      return { ...s, tour: a.step };
   }
 }
 
@@ -65,6 +82,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     alerts: { price: true, plan: true, news: true },
     seen: [],
     theme: "light",
+    lang: "pt",
+    profile: null,
+    tour: null,
   });
   return <StoreCtx.Provider value={{ state, dispatch }}>{children}</StoreCtx.Provider>;
 }
@@ -77,6 +97,7 @@ export function useStore() {
 
 /** Marca que o onboarding já foi feito (só neste navegador): depois disso o app abre no Painel. */
 export const ONBOARDED_KEY = "scription:onboarded";
+export const PROFILE_KEY = "scription:profile";
 
 /* ---------- navegação por hash (#/painel, #/inscricao/netflix ...) ---------- */
 

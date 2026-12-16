@@ -4,9 +4,10 @@ import type { LucideIcon } from "lucide-react";
 import { CalendarClock, ChevronLeft, Gift, Tag, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Card, Divider, IconButton } from "@/components/ui/primitives";
-import { brl, monthlyTotal, type Notice, type NoticeKind } from "@/lib/data";
+import { brl, monthlyTotal, myPrice, priceOn, type Notice, type NoticeKind } from "@/lib/data";
 import { useNotices, useRouter, useStore } from "@/lib/store";
 import { DiagonalArt } from "@/components/ui/details";
+import { t } from "@/lib/i18n";
 import { Screen, TopBar } from "./shared";
 
 const ICON: Record<NoticeKind, LucideIcon> = { preco: TrendingUp, plano: Tag, cobranca: CalendarClock, teste: Gift };
@@ -26,7 +27,7 @@ export function Notices() {
   // Exemplo: o reajuste da Netflix vale para o plano Padrão (44,90 → 49,90).
   const extra = (n: Notice) => {
     const sub = state.subs.find((s) => s.serviceId === n.serviceId && s.planId === "padrao" && s.cycle === "mensal");
-    return n.id === "a-netflix-preco" && sub ? ` Seu total mensal passaria para ${brl(total - sub.price + 49.9)}.` : "";
+    return n.id === "a-netflix-preco" && sub ? ` ${t("Seu total mensal passaria para {v}.", { v: brl(total - myPrice(sub) + priceOn(sub, new Date(2027, 1, 18))) })}` : "";
   };
   const open = (n: Notice) => {
     const sub = state.subs.find((s) => (n.subId ? s.id === n.subId : s.serviceId === n.serviceId));
@@ -37,14 +38,14 @@ export function Notices() {
   const antigos = list.filter((n) => !fresh.has(n.id));
 
   return (
-    <Screen label="Avisos">
-      <TopBar left={<IconButton icon={ChevronLeft} label="Voltar" variant="ghost" onClick={() => back("/painel")} />} title="Avisos" />
+    <Screen label={t("Avisos")}>
+      <TopBar left={<IconButton icon={ChevronLeft} label={t("Voltar")} variant="ghost" onClick={() => back("/painel")} />} title={t("Avisos")} />
 
       {list.length === 0 ? (
         <Card className="mt-2 flex flex-col items-center gap-3 px-5 py-8 text-center">
           <DiagonalArt />
-          <p className="t-strong text-text">Nenhum aviso agora</p>
-          <p className="t-caption text-text-2">Avisamos quando um preço ou plano mudar, ou quando uma cobrança estiver chegando.</p>
+          <p className="t-strong text-text">{t("Nenhum aviso agora")}</p>
+          <p className="t-caption text-text-2">{t("Avisamos quando um preço ou plano mudar, ou quando uma cobrança estiver chegando.")}</p>
         </Card>
       ) : (
         [
@@ -54,7 +55,7 @@ export function Notices() {
           (items as Notice[]).length ? (
             <section key={title as string} aria-labelledby={`av-${title}`} className="flex flex-col gap-2 pt-2">
               <h2 id={`av-${title}`} className="t-caps text-text-2">
-                {title as string}
+                {t(title as string)}
               </h2>
               <Card className="px-4 py-1">
                 <ul>
@@ -75,7 +76,7 @@ export function Notices() {
                           <span className="flex min-w-0 flex-1 flex-col gap-1">
                             <span className="t-strong text-text">
                               {n.title}
-                              {isNew && <span className="sr-only"> (novo)</span>}
+                              {isNew && <span className="sr-only"> {t("(novo)")}</span>}
                             </span>
                             <span className="t-caption text-text-2">
                               {n.body}
