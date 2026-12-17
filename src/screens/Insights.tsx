@@ -95,19 +95,6 @@ export function Insights() {
         </Card>
       ) : (
         <>
-          <Segmented
-            label={t("Agrupar por")}
-            showLabel={false}
-            value={view}
-            onChange={(v) => {
-              setView(v);
-              setSel(null);
-            }}
-            options={[
-              { value: "servico", label: t("Por serviço") },
-              { value: "categoria", label: t("Por categoria") },
-            ]}
-          />
           <ProjectionCard subs={state.subs} />
           <MonthByMonth
             history={history}
@@ -117,7 +104,31 @@ export function Insights() {
               setSel(null);
             }}
           />
-          <Distribution month={`${cap(monthName(shown.month))} ${shown.year}`} items={items} total={total} budget={state.budget} sel={sel} setSel={setSel} trials={trials} onOpen={(id) => go(`/inscricao/${id}`)} />
+          <Distribution
+            month={`${cap(monthName(shown.month))} ${shown.year}`}
+            control={
+              <Segmented
+                label={t("Agrupar por")}
+                showLabel={false}
+                value={view}
+                onChange={(v) => {
+                  setView(v);
+                  setSel(null);
+                }}
+                options={[
+                  { value: "servico", label: t("Por serviço") },
+                  { value: "categoria", label: t("Por categoria") },
+                ]}
+              />
+            }
+            items={items}
+            total={total}
+            budget={state.budget}
+            sel={sel}
+            setSel={setSel}
+            trials={trials}
+            onOpen={(id) => go(`/inscricao/${id}`)}
+          />
           <HistoryCard subs={paid} />
           <Comparisons subs={paid} total={total} budget={state.budget} />
           <ValueCard subs={paid} />
@@ -268,6 +279,7 @@ function MonthByMonth({ history, index, onSelect }: { history: MonthTotal[]; ind
 
 function Distribution({
   month,
+  control,
   items,
   total,
   budget,
@@ -277,6 +289,7 @@ function Distribution({
   onOpen,
 }: {
   month: string;
+  control: React.ReactNode;
   items: Item[];
   total: number;
   budget: number;
@@ -309,6 +322,7 @@ function Distribution({
 
   return (
     <Section id="dist" title={t("Distribuição")} meta={<span className="t-caption text-text-2">{month}</span>}>
+      {control}
     <Card as="div" className="flex flex-col gap-3 p-5">
 
       <div className="relative mx-auto" style={{ width: SIZE, height: SIZE }}>
